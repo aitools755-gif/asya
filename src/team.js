@@ -1,19 +1,20 @@
 // الفريق: مين بيرد على إيه. كل الأرقام من calc.js، والنصوص دي بتتقال زي ما هي
 import { performance as perf, diagnose, alerts, budget, compare, daily, growth, scaling, months, span, STEPS } from './calc.js';
+import { SERVICES } from './expert.js';
 import { NICHES, LINES, ANY, OPEN, nicheText, nicheFacts, platforms, three, rivals, script, perNiche, splitBudget } from './market.js';
 
 export const TEAM = [
   ['performance', 'الأداء', '#62b6ff'], ['sales', 'المبيعات', '#3fd0c9'], ['analysis', 'التحليل', '#5fd38a'], ['market', 'السوق', '#ff6f8f'], ['rivals', 'المنافسين', '#8fa3ff'], ['scale', 'التوسيع', '#ff9b5c'],
-  ['growth', 'النمو', '#c6e04f'], ['report', 'التقرير', '#b79bff'], ['content', 'المحتوى', '#f277b6'], ['campaigns', 'الحملات', '#f4bd3d'],
+  ['growth', 'النمو', '#c6e04f'], ['report', 'التقرير', '#b79bff'], ['content', 'المحتوى', '#f277b6'], ['social', 'السوشيال', '#ff9f7a'], ['web', 'المواقع', '#7fd4ff'], ['seo', 'السيو', '#8be0a4'], ['campaigns', 'الحملات', '#f4bd3d'],
 ];
 export const NAME = Object.fromEntries(TEAM.map(([id, n]) => [id, n]));
 /** كل رد ليه تسجيل، واسمه من صاحب الصوت والنص */
 export const clipId = (who, t) => { let h = 2166136261; for (const c of `${who}|${t}`) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return h.toString(36); };
-export const GREET = 'أهلًا بيك، أنا آسية، ومعايا فريق التسويق كله. اسألني عن أي حاجة.';
+export const GREET = 'أهلًا بيك، أنا آسية. احكيلي، معاك عميل جديد ولا عايز تشوف أرقام حملاتك؟';
 export const BACK = 'أنا معاك. كمّل، نفسك في إيه؟';
 export const handoff = id => `حاضر. هحوّلك على ${NAME[id]}.`;
 
-const norm = t => t.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[؟?!.,،؛:"«»\-]/g, ' ').replace(/\s+/g, ' ').trim();
+export const norm = t => t.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[؟?!.,،؛:"«»\-]/g, ' ').replace(/\s+/g, ' ').trim();
 const n = x => Math.round(x).toLocaleString('en-US');
 /** تقريب للكلام: 19,304 بتتقال 19,300 */
 const k = x => { const a = Math.abs(x), s = a >= 1e4 ? 100 : a >= 1e3 ? 10 : 1; return n(Math.round(x / s) * s); };
@@ -27,6 +28,13 @@ const SMALL = new Set(['حمله', 'حملات', 'الحمله', 'الحملات
 
 // أسئلة عامة في التسويق. أول تطابق بيكسب
 const KNOW = [
+  [/هوك ?ريت|hook rate|معدل التوقف|كام.*بيوقف/, 'analysis', 'معدل التوقف هو كام واحد من مية شاف أول تلات ثواني. لو أقل من عشرين في المية، غيّر أول جملة وأول لقطة، وسيب باقي الفيديو زي ما هو. دي أرخص طريقة تصلّح بيها إعلان.'],
+  [/كوست ?كاب|cost cap|سقف التكلفه|بيد كاب/, 'scale', 'سقف التكلفة بيخلي المنصة ما تدفعش أكتر من رقمك. ابدأ بيه أعلى من هدفك بعشرين لتلاتين في المية، وبعدها نزّله بالتدريج. لو حطيته قليل من الأول، الإعلان مش هيصرف.'],
+  [/تعلم محدود|ليرنينج ليمتد|learning limited/, 'scale', 'التعلم المحدود معناه إن المجموعة ما وصلتش حوالي خمسين نتيجة في الأسبوع. الحل إنك تدمج المجموعات، أو توسّع الجمهور، أو تجمع الميزانية في مكان واحد. وما تعدّلش كل يوم، لأن التعديل الكبير بيرجّع التعلم من الأول.'],
+  [/(^| )mer( |$)|العايد الكلي|العائد الكلي|الايراد الكلي/, 'growth', 'العائد الكلي يعني كل مبيعات المتجر على كل صرف الإعلانات. استخدمه جنب أرقام المنصات، لأن كل منصة بتنسب البيعة لنفسها. لو الكلي ثابت وإنت بتزوّد الصرف، يبقى التوسيع مش بيجيب مبيعات جديدة.'],
+  [/مراحل الوعي|وعي العميل|awareness|مستوي الوعي/, 'content', 'قسّم إعلاناتك على وعي العميل. اللي مش حاسس بالمشكلة، وريه الموقف. اللي حاسس بيها، وريه الحل. اللي بيقارن، وريه الفرق والدليل. واللي جاهز يشتري، اديله العرض والضمان. أغلب الناس بتعمل النوع الأخير بس، وده غلط.'],
+  [/كام (فيديو|اعلان|كرياتيف).*(اسبوع|شهر)|عدد (الفيديوهات|الاعلانات)/, 'content', 'ابدأ بتلات أفكار جديدة كل أسبوع، ولكل فكرة تلات بدايات مختلفة. الفكرة الجديدة أهم من تغيير اللون أو الموسيقى. ولو الميزانية صغيرة، فكرة واحدة كويسة في الأسبوع أحسن من عشرة ضعاف.'],
+  [/utm|يو تي ام|تسميه الحملات|اسماء الحملات/, 'analysis', 'سمّي كل حملة بنفس الترتيب: المنصة، والهدف، والجمهور، والتاريخ. وحط روابط تتبع فيها نفس الأسماء. كده في آخر الشهر تعرف كل بيعة جت منين من غير ما تدوّر.'],
   [/ميزانيه (ال)?اختبار|كام.*اختبار/, 'scale', 'سيب من عشرة لعشرين في المية من ميزانيتك للاختبار كل شهر، والباقي للإعلانات الكسبانة. كده بتلاقي الإعلان الجديد قبل ما القديم يتحرق، ومن غير ما تخاطر بمبيعاتك.'],
   [/كلمات سلبيه|نيجاتيف|كلمات.*استبعد/, 'analysis', 'الكلمات السلبية بتمنع إعلانك يظهر للي مش هيشتري. كل أسبوع افتح تقرير كلمات البحث في جوجل، واستبعد كلمات زي مجانًا، ووظائف، وطريقة عمل. دي أسرع طريقة توفّر فلوس في جوجل.'],
   [/كلمات مفتاحيه|سيرش|search|اعلانات البحث|كي ?ورد|keyword|كلمات البحث|كلمات.*جوجل/, 'analysis', 'قسّم كلمات البحث تلاتة. كلمات شراء زي شراء عطر رجالي، ودي تبدأ بيها. كلمات مقارنة زي أفضل عطر، ودي بعدها. وكلمات معلومات، ودي سيبها للمقالات مش للإعلانات.'],
@@ -93,7 +101,7 @@ function desk(S) {
   const why = (x, fix) => { const d = dx.get(x.campaign); return d?.driver ? `السبب الأقرب إن ${(d.direction < 0 ? DOWN : UP)[d.driver]}.${fix && d.direction < 0 ? ` ${FIX[d.driver]}` : ''}` : ''; };
   const trend = (x, w) => x == null ? '' : Math.abs(x) < 3 ? ` ${w} ثابت تقريبًا عن الفترة اللي قبلها.` : ` ${w} ${x > 0 ? 'زاد' : 'قل'} ${Math.abs(x)}% عن الفترة اللي قبلها.`;
   const gain = profit >= 0 ? `الربح بعد الإعلانات حوالي ${k(profit)} ريال` : `الإعلانات خسّرتك حوالي ${k(-profit)} ريال`;
-  const A = (to, text, facts = []) => ({ to, text: text.replace(/\s+/g, ' ').trim(), facts });
+  const A = (to, text, facts = []) => ({ to, text: text.replace(/\s+/g, ' ').trim(), facts, data: true });
   const one = x => A('campaigns', `${say(x.campaign)}: صرفت ${k(x.spend)} ريال، وجابت ${ord(x.conversions)}. كل ريال رجّع ${r(x.roas)}. ${why(x)} ${x.roas >= even ? 'دي كسبانة.' : r(x.roas) === r(even) ? 'يعني تحت التعادل بحاجة بسيطة، فقلل ميزانيتها 20%.' : 'دي بتخسر، فقلل ميزانيتها 20%.'}`, [['الصرف', `${n(x.spend)} ر.س`], ['الأوردرات', n(x.conversions)], ['كل ريال بيرجّع', r(x.roas)]]);
   const plan = budget(rows, { days, breakeven: even }).plan, up = plan.filter(x => x.change_percent > 0), low = plan.filter(x => x.change_percent < 0), sc = scaling(rows, { days, breakeven: even, margin }), ready = sc.filter(x => x.state === 'ready'), g = growth(rows, { days });
   const list = a => a.map(x => `${say(x.campaign)}، لـ${n(x.suggested_daily)} ريال في اليوم`).join('، و');
@@ -103,7 +111,7 @@ function desk(S) {
   const lead = ready[0], end = lead?.ladder[STEPS];
   return { one, campaigns: p.campaigns, best, worst, main: {
     performance: () => A('performance', `في ${period} صرفت ${k(t.spend)} ريال، ودخلك ${k(t.revenue)}. كل ريال رجّع ${r(t.roas)}، ونقطة التعادل ${r(even)}.${trend(c.change_percent.revenue, 'الإيراد')}`, [['الصرف', `${n(t.spend)} ر.س`], ['الإيراد', `${n(t.revenue)} ر.س`], ['كل ريال بيرجّع', r(t.roas)]]),
-    sales: () => A('sales', `في ${period} بعت بـ${k(t.revenue)} ريال، من ${ord(t.conversions)}. يعني حوالي ${ord(Math.round(t.conversions / byDay.length))} في اليوم، ومتوسط الأوردر ${n(aov)} ريال.${trend(c.change_percent.revenue, 'البيع')} أقولك مين باع أكتر؟`, [['المبيعات', `${n(t.revenue)} ر.س`], ['الأوردرات', n(t.conversions)], ['متوسط الأوردر', `${n(aov)} ر.س`]]),
+    sales: () => A('sales', `في ${period} بعت بـ${k(t.revenue)} ريال، من ${ord(t.conversions)}. يعني حوالي ${ord(Math.round(t.conversions / byDay.length))} في اليوم، ومتوسط الأوردر ${n(aov)} ريال.${trend(c.change_percent.revenue, 'البيع')}`, [['المبيعات', `${n(t.revenue)} ر.س`], ['الأوردرات', n(t.conversions)], ['متوسط الأوردر', `${n(aov)} ر.س`]]),
     market: () => A('market', OPEN), rivals: () => A('rivals', KNOW.find(x => x[0].test('منافس'))[2]),
     analysis: () => worst.roas < even ? A('analysis', `أكبر مشكلة في ${say(worst.campaign)}. كل ريال فيها بيرجّع ${r(worst.roas)} بس. ${why(worst, true)}`, [['الحملة', worst.campaign], ['كل ريال بيرجّع', r(worst.roas)], ['نقطة التعادل', r(even)]]) : A('analysis', `مفيش حملة بتخسر دلوقتي. أقل واحدة هي ${say(worst.campaign)}، وكل ريال فيها بيرجّع ${r(worst.roas)}.`, [['الأقل', worst.campaign], ['كل ريال بيرجّع', r(worst.roas)]]),
     campaigns: () => A('campaigns', `من ${ranked.length} حملات، ${wins === ranked.length ? 'كلهم كسبانين' : `${wins} كسبانين`}. الأقوى ${say(best.campaign)}، كل ريال رجّع ${r(best.roas)}. والأضعف ${say(worst.campaign)}، رجّع ${r(worst.roas)}.`, [['كسبانة', `${wins} من ${ranked.length}`], ['الأقوى', best.campaign], ['الأضعف', worst.campaign]]),
@@ -137,14 +145,14 @@ const TALK = [
   [/السلام عليكم|سلام عليكم/, 'وعليكم السلام ورحمة الله وبركاته. نورت.'],
   [/ماتش|كوره|الاهلي|الزمالك|سياس|اخبار البلد/, 'دي مش ملعبي، أنا ملعبي الإعلانات. بس قولي، مين كسبان عندك: أقوى حملة ولا أضعف حملة؟'],
   [/بنتي|ابني|ولدي|مراتي|ماما|بابا|بتسلم علي|بيسلم علي/, 'الله يسلمهم، سلّملي عليهم كتير.'],
-  [/عامله ايه|عامل ايه|شلونك|كيف الحال|كيف حالك|وش اخبارك|ازيك|ازي|اخبارك|كيفك|ازاي الحال|ازاي حالك/, 'الحمد لله، أنا بخير، الله يسلمك. إنت عامل إيه؟'],
+  [/عامله ايه|عامل ايه|شلونك|كيف الحال|كيف حالك|وش اخبارك|ازيك|ازي|اخبارك|كيفك|ازاي الحال|ازاي حالك/, 'الحمد لله، تمام. محتاج تسأل على إيه، ولا أجهّزلك إيه؟'],
   [/سلامه نفسك|الله يسلمك|ربنا يخليك|الله يخليك/, 'الله يخليك، ده من ذوقك.'],
   [/بحبك|حبيبتي|حبيبي|قمر|جميله|شاطره|برافو|عسل|حلوه/, 'ربنا يخليك، كلامك جميل. وأنا هنا أساعدك في أي وقت.'],
   [/نكته|ضحك|هزار/, 'واحد عمل إعلان من غير ما يحدد الجمهور، جاله أوردر من نفسه. نرجع للشغل بقى؟'],
   [/تعبان|زهقان|مضايق|زعلان|مخنوق/, 'سلامتك. خد نفس وارتاح شوية، والشغل مستني. ولما ترجع، أقولك أهم قرار واحد بس.'],
   [/كام سنه|عندك كام|سنك/, 'أنا ذكاء اصطناعي، فماليش سن. بس خبرتي كلها في الإعلانات والأرقام.'],
   [/انت حقيقي|انتي حقيقي|بني ادم|روبوت|ذكاء اصطناعي|انسان/, 'أنا ذكاء اصطناعي، مش بني آدم. بس الأرقام بحسبها بالظبط.'],
-  [/مين عملك|مين صنعك|مين مصممك/, 'اتعملت عشان أدير معاك الإعلانات، أنا وفريق من عشر متخصصين.'],
+  [/مين عملك|مين صنعك|مين مصممك/, 'اتعملت عشان أدير معاك الإعلانات، أنا وفريق من تلاتاشر متخصص.'],
   [/مين انت|انت مين|انتي مين|اسمك|بتعملي ايه|بتعرفي ايه|تقدري|تساعديني/, 'أنا آسية، موظفة ذكاء اصطناعي. معايا فريق للمبيعات، والأداء، والتحليل، والحملات، والتوسيع، والنمو، والمحتوى، والتقرير، وخبير للسوق السعودي.'],
   [/شكر|تسلم|متشكر|يعطيك العافيه/, 'العفو، تحت أمرك في أي وقت.'],
   [/تصبح|مع السلامه|(^| )باي( |$)|^سلام$|هقفل/, 'مع السلامة، في رعاية الله. هستناك.'],
@@ -159,6 +167,7 @@ const DIVIDED = 'قسمتلك الميزانية على المنصات، وال�
 const PLANNING = 'حاضر، الفريق هيبنيلك الخطة، واحد واحد. والخطة كاملة مكتوبة في قسم الخطة، تقدر تنسخها وتبعتها للعميل.';
 const PHASES = 'الخطة على تلات شهور. الشهر الأول اختبار: نركّب التتبع ونجرب الفيديوهات. التاني تثبيت: ننقل الفلوس للكسبان ونصلّح صفحة المنتج. التالت توسيع: نزوّد 20% كل 3 أيام. ومعاها تقرير كل أسبوع.';
 const WHICH = 'أكيد. لأنهي مجال؟ قول مثلًا عطور، أو عبايات، أو مطعم.';
+export const WHICH_TEAM = 'حاضر. الفريق كله هيقولك المهم، واحد واحد.';
 const FINE = 'الحمد لله، بخير.';
 /** الميزانية من الكلام: «5000»، «5 آلاف»، «عشر تلاف» */
 export function moneyOf(text) {
@@ -167,7 +176,7 @@ export function moneyOf(text) {
   if (!a) { const b = t.match(/(^| )(ال|ب)?(\S+) (الف|الاف|تلاف)( |$)/); v = b && W[b[3]] ? W[b[3]] * 1000 : / الفين( |$)/.test(t) ? 2000 : / الف( |$)/.test(t) ? 1000 : 0; }
   if (/يومي|في اليوم|كل يوم/.test(t)) v *= 30; return v >= 300 && v <= 1e7 ? v : 0;
 }
-const LOST = 'مش متأكدة إني فهمتك. اسألني مثلًا: بعنا بكام؟ أو نعلن فين عن العطور؟ أو أوسّع أنهي حملة؟';
+export const LOST = 'مش متأكدة إني فهمتك. اسألني مثلًا: بعنا بكام؟ أو نعلن فين عن العطور؟ أو أوسّع أنهي حملة؟';
 const LEARN = 'حلو، نذاكر سوا. كل مرة معلومة واحدة، ولما تخلص قول كمّل.', LEARNED = 'كده خلصنا أساسيات الإعلانات. قول علّمني لو عايز نعيد من الأول.';
 /** ترتيب المذاكرة، بالكلمة اللي بتوصّل للمعلومة */
 const LESSONS = ['roas', 'نقطه التعادل', 'cpa', 'cpm', 'ctr', 'فانل', 'هوك', 'تست', 'بيكسل', 'تحسين', 'امتي اوقف اعلان', 'مرحله التعلم', 'cbo', 'ريتارجت', 'اتحرق', 'زيارات كتير مفيش مبيعات', 'cac', 'ltv'].map(w => KNOW.find(x => x[0].test(w)));
@@ -215,12 +224,12 @@ export function respond(text, S, ctx = {}) {
   if (has(/نيتش|نتش|اعلن فين|نعلن فين|نطلع.*فين|انهي منصه|اي منصه|احسن منصه|افضل منصه/)) return go({ to: 'market', text: ANY, facts: [] });
   const small = TALK.slice(0, 5).find(x => x[0].test(t)); if (small && (small === TALK[2] || !ROUTES.some(x => x[1].test(t)))) return me(small[1]);
   const d = desk(S); if (!d) return me('مفيش صرف في الفترة دي، فمش هقدر أحكم. اختار فترة أطول من فوق.');
-  if (has(/الفريق|اجتماع|كلكم|كله يتكلم|خطه|اعمل ايه|ابدا بايه|ابدا منين/)) { ctx.dept = 'scale'; return [{ to: 'asya', text: 'حاضر. الفريق كله هيقولك المهم، واحد واحد.', facts: [] }, d.main.performance(), d.main.analysis(), d.main.scale()]; }
+  if (has(/الفريق|اجتماع|كلكم|كله يتكلم|خطه|اعمل ايه|ابدا بايه|ابدا منين/)) { ctx.dept = 'scale'; return [{ to: 'asya', text: WHICH_TEAM, facts: [] }, d.main.performance(), d.main.analysis(), d.main.scale()]; }
   const camp = d.campaigns.find(c => norm(c.campaign).split(' ').some(w => w.length > 3 && !SMALL.has(w) && t.includes(w.replace(/^ال/, '').slice(0, 5))));
   if (camp) { ctx.camp = camp.campaign; return go(d.one(camp)); }
   if (ctx.dept && next && d.more[ctx.dept]) { // بعد التفاصيل، الدور على المتخصص اللي بعده
     if (ctx.told !== ctx.dept) { ctx.told = ctx.dept; return [d.more[ctx.dept]()]; }
-    const to = TEAM[(TEAM.findIndex(x => x[0] === ctx.dept) + 1) % TEAM.length][0]; return go(d.main[to]());
+    const ring = TEAM.filter(x => d.main[x[0]]), to = ring[(ring.findIndex(x => x[0] === ctx.dept) + 1) % ring.length][0]; return go(d.main[to]());
   }
   if (has(/(امبارح|النهارده|اليوم|امس).*(بعنا|بعت|مبيعات|اوردر)|(بعنا|بعت|مبيعات|اوردر).*(امبارح|النهارده|اليوم|امس)/)) return go(d.more.last());
   if (has(/السوق|السعودي|المملكه/) && !has(/مبيعات|بعنا|اداء|تقرير|حمل/)) return go(d.main.market());
@@ -233,6 +242,6 @@ export function respond(text, S, ctx = {}) {
   return me(LOST);
 }
 /** لما المستخدم يدوس على متخصص في الدايرة */
-export function visit(id, S, ctx = {}) { const d = desk(S); ctx.dept = id; ctx.told = ctx.learn = null; return d ? [d.main[id]()] : [{ to: id, text: 'مفيش صرف في الفترة دي. اختار فترة أطول.', facts: [] }]; }
+export function visit(id, S, ctx = {}, more) { if (SERVICES[id]) { ctx.dept = id; ctx.told = ctx.learn = null; return [{ to: id, text: SERVICES[id][1], facts: [] }]; } const d = desk(S); ctx.dept = id; ctx.told = ctx.learn = null; return d ? [(more ? d.more : d.main)[id]()] : [{ to: id, text: 'مفيش صرف في الفترة دي. اختار فترة أطول.', facts: [] }]; }
 /** كل النصوص الثابتة، للتسجيل */
 export const fixedLines = () => [['asya', LEARN], ['asya', LEARNED], ['market', ANY], ['market', OPEN], ...LINES.map(x => ['market', x[1]]), ...NICHES.flatMap(x => [0, 1, 2, 3].map(i => ['market', nicheText(x, i)])), ...KNOW.map(x => [x[1], x[2]]), ...TALK.map(x => ['asya', x[1]]), ['asya', LOST], ['asya', GREET], ['asya', BACK], ['asya', WHICH], ['asya', FINE], ['asya', PLANNING], ['sales', CLIENT], ['campaigns', BUILD], ['scale', MONEY], ['scale', DIVIDED], ['report', PHASES], ...NICHES.flatMap(perNiche), ...TEAM.map(x => ['asya', handoff(x[0])])];

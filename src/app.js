@@ -1,6 +1,8 @@
 import { parseCsv, performance as perf, compare, budget, daily, diagnose, growth, scaling, months, STEPS } from './calc.js';
 import { TEAM, weekdays } from './team.js';
-import { NICHES, planDoc } from './market.js';
+import { researchDoc, copyDoc, videoDoc, motionDoc, artDoc } from './craft.js';
+import { seoDoc, socialDoc, webDoc, appDoc, designDoc, auditDoc, COURSES } from './expert.js';
+import { NICHES, planDoc, mediaDoc, contentDoc, offerDoc, feeOf, SOURCES, SVC, egypt, local } from './market.js';
 import CSV from './campaigns.csv';
 import { startChat } from './chat.js';
 
@@ -29,7 +31,7 @@ const R = 41; $('ticks').innerHTML = Array.from({ length: 72 }, (_, i) => `<path
 DEPTS.forEach(([id, name, c], i) => { const d = i * 360 / DEPTS.length, a = (d - 90) * Math.PI / 180, x = 50 + R * Math.cos(a), y = 50 + R * Math.sin(a);
   $('spokes').insertAdjacentHTML('beforeend', `<path d="M50 26V33" transform="rotate(${d} 50 50)"/>`);
   $('orbit').insertAdjacentHTML('beforeend', `<button type="button" class="dept" id="d-${id}" data-dept="${id}" data-turn="${d}" aria-label="اسأل ${name}" style="left:${x}%;top:${y}%;--c:${c}"><i class="dots" aria-hidden="true"><u></u><u></u><u></u></i><span>${mini(c)}</span><b>${name}</b></button>`); });
-$('nav').innerHTML = [['home', 'المكتب'], ['plan', 'الخطة'], ...DEPTS].map(([id, n]) => `<a href="#${id}">${n}</a>`).join('');
+$('nav').innerHTML = [['home', 'المكتب'], ['plan', 'خطط العميل'], ...DEPTS, ['learn', 'الكورسات']].map(([id, n]) => `<a href="#${id}">${n}</a>`).join('');
 
 // ---- الحالة ----
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); return true; } catch { return false; } } };
@@ -120,21 +122,39 @@ function salesView(m) {
 }
 const chips = () => `<div class="chips" role="group" aria-label="المجال">${NICHES.map(n => `<button type="button" data-niche="${n.id}" aria-pressed="${n.id === pick}" ${n.id === pick ? 'style="background:var(--raise)"' : ''}>${n.name}</button>`).join('')}</div>`;
 function rivalsView() {
-  const x = NICHES.find(n => n.id === pick), q = encodeURIComponent(x.q), L = [['إعلانات فيسبوك وإنستجرام', `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=SA&q=${q}&search_type=keyword_unordered`, `الإعلانات الشغالة دلوقتي في السعودية بكلمة «${x.q}»`], ['أفضل إعلانات تيك توك', 'https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/ar?region=SA', 'اختار السعودية والمجال من الفلتر'], ['بحث جوجل', `https://www.google.com/search?q=${q}&gl=sa&hl=ar`, 'شوف مين بيعلن في أول الصفحة']];
-  $('v-rivals').innerHTML = `<h1>منافسين ${x.name}</h1><p class="sub">افتح اللينك وشوف إعلاناتهم الحقيقية. الصفحة دي مش بتسحب بيانات المنافسين لوحدها.</p>${chips()}<div class="links">${L.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener"><b>${n}</b><small>${d}</small></a>`).join('')}</div><h2 class="gap">بص على إيه</h2><p>${x.look}.</p><h2 class="gap">فرصتك</h2><p>${x.gap}.</p><h2 class="gap">اكتب عن كل منافس</h2><ul><li>أول جملة في إعلانه</li><li>العرض والسعر بالشحن</li><li>شغال من إمتى. الإعلان القديم غالبًا بيكسب</li><li>شكاوى عملائه في التعليقات</li></ul>`;
+  const x = niche(), q = encodeURIComponent(x.q), L = [['إعلانات فيسبوك وإنستجرام', `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=${x.eg ? 'EG' : 'SA'}&q=${q}&search_type=keyword_unordered`, `الإعلانات الشغالة دلوقتي في ${x.eg ? 'مصر' : 'السعودية'} بكلمة «${x.q}»`], ['أفضل إعلانات تيك توك', 'https://ads.tiktok.com/business/creativecenter/inspiration/topads/pc/ar', 'اختار البلد والمجال من الفلتر'], ['بحث جوجل', `https://www.google.com/search?q=${q}&gl=sa&hl=ar`, 'شوف مين بيعلن في أول الصفحة']];
+  $('v-rivals').innerHTML = `<h1>منافسين ${x.name}</h1><p class="sub">افتح اللينك وشوف إعلاناتهم الحقيقية. الصفحة دي مش بتسحب بيانات المنافسين لوحدها.</p>${mkSeg()}${chips()}<div class="links">${L.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener"><b>${n}</b><small>${d}</small></a>`).join('')}</div><h2 class="gap">بص على إيه</h2><p>${x.look}.</p><h2 class="gap">فرصتك</h2><p>${x.gap}.</p><h2 class="gap">اكتب عن كل منافس</h2><ul><li>أول جملة في إعلانه</li><li>العرض والسعر بالشحن</li><li>شغال من إمتى. الإعلان القديم غالبًا بيكسب</li><li>شكاوى عملائه في التعليقات</li></ul>`;
 }
-const plan = { budget: 10000, aov: 250, margin: 40, client: '' };
+const plan = { budget: 10000, aov: 250, margin: 40, client: '', fee: 0, mk: 'sa', svc: 'ads' };
+let tab = 'media'; const TABS = { media: ['ميديا بلان', mediaDoc], strategy: ['استراتيجي بلان', planDoc], content: ['كونتنت بلان', contentDoc], offer: ['عرض السعر', offerDoc], audit: ['قايمة الفحص', auditDoc], seo: ['سيو', seoDoc], social: ['سوشيال', socialDoc], design: ['تصميمات', designDoc], web: ['موقع', webDoc], app: ['تطبيق', appDoc], research: ['ريسيرش', researchDoc], copy: ['كوبي', copyDoc], video: ['مونتاج', videoDoc], motion: ['موشن', motionDoc], art: ['آرت دايركشن', artDoc] };
+const niche = () => { const x = NICHES.find(n => n.id === pick); return plan.mk === 'eg' ? egypt(x) : x; }, cur = () => plan.mk === 'eg' ? 'بالجنيه' : 'بالريال';
+const mkSeg = () => `<div class="seg mk" role="group" aria-label="السوق">${[['sa', 'السعودية'], ['eg', 'مصر']].map(([k, n]) => `<button type="button" data-mk="${k}" aria-pressed="${k === plan.mk}">${n}</button>`).join('')}</div>`;
 function planView() {
   const f = (k, l, t = 'number') => `<label for="p-${k}">${l}<input id="p-${k}" data-p="${k}" type="${t}" ${t === 'number' ? 'inputmode="numeric" min="1"' : ''} value="${esc(plan[k])}"></label>`;
-  $('v-plan').innerHTML = `<h1>استراتيجي بلان جاهزة للعميل</h1><p class="sub">اختار المجال واكتب الأرقام، والخطة تتحسب قدامك.</p>${chips()}<div class="pform">${f('budget', 'الميزانية في الشهر بالريال')}${f('aov', 'متوسط الطلب بالريال')}${f('margin', 'هامش الربح %')}${f('client', 'اسم العميل، لو عايز', 'text')}</div><div class="acts"><button type="button" class="main" id="plan-copy">انسخ الخطة</button><button type="button" id="plan-save">نزّلها ملف</button></div><article class="paper" id="plan-doc"></article>`; planPaper();
+  const ads = ['media', 'strategy'].includes(tab) || tab === 'offer' && plan.svc === 'ads', money = ads || tab === 'audit';
+  $('v-plan').innerHTML = `<h1>خطط العميل</h1><p class="sub">اختار السوق والمجال، واكتب الأرقام، والخطة تتحسب قدامك.</p>${mkSeg()}${chips()}<div class="pform">${money ? `${ads ? f('budget', `الميزانية في الشهر ${cur()}`) : ''}${f('aov', `${niche().lead ? 'قيمة العميل' : 'متوسط الطلب'} ${cur()}`)}${f('margin', 'هامش الربح %')}` : ''}${f('client', 'اسم العميل، لو عايز', 'text')}${tab === 'offer' ? f('fee', `أتعابك ${cur()}`).replace('value="0"', `value="${plan.svc === 'ads' ? feeOf(plan.budget) : ''}"`) : ''}</div>
+  <div class="tabs" id="plan-tabs" role="group" aria-label="نوع الخطة">${Object.entries(TABS).map(([k, [n]]) => `<button type="button" data-tab="${k}" aria-pressed="${k === tab}">${n}</button>`).join('')}</div>${tab === 'offer' ? `<div class="seg svc" role="group" aria-label="الخدمة">${Object.entries(SVC).map(([k, n]) => `<button type="button" data-svc="${k}" aria-pressed="${k === plan.svc}">${n}</button>`).join('')}</div>${plan.svc === 'ads' ? '<p class="note">رقم الأتعاب بداية مقترحة: 15% من الميزانية، وما يقلش عن 2,000. غيّره على حسب وقتك وخبرتك.</p>' : ''}` : ''}
+  <div class="acts"><button type="button" class="main" id="plan-copy">انسخ الخطة</button><button type="button" id="plan-save">نزّلها ملف</button></div><article class="paper" id="plan-doc"></article><details class="src"><summary>مصادر أجنبية للمراجعة</summary><ul>${SOURCES.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${n}</a></li>`).join('')}</ul></details>`; planPaper();
 }
-const planNow = () => planDoc(NICHES.find(n => n.id === pick), plan);
+const planNow = () => local(TABS[tab][1](niche(), plan), niche());
 const planHtml = d => `<h1>${esc(d.title)}</h1>${d.sections.map(([h, l]) => `<h2>${h}</h2><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}<small>${d.note}</small>`;
 function planPaper() { $('plan-doc').innerHTML = planHtml(planNow()); }
 let pick = 'perfume';
+const paper = d => `<article class="paper">${planHtml(local(d, niche()))}</article>`;
+function skillViews() {
+  const go = (k, n) => `<p><button type="button" class="main" data-open="${k}">${n}</button></p>`;
+  $('v-seo').innerHTML = `<h1>السيو</h1><p class="sub">خطة 3 شهور على حسب المجال والسوق.</p>${mkSeg()}${chips()}${go('seo', 'افتحها في خطط العميل')}${paper(seoDoc(niche(), plan))}`;
+  $('v-social').innerHTML = `<h1>السوشيال والتصميم</h1><p class="sub">خطة المحتوى الشهرية، وبريف التصميمات.</p>${mkSeg()}${chips()}${go('social', 'افتحها في خطط العميل')}${paper(socialDoc(niche(), plan))}${paper(designDoc(niche(), plan))}`;
+  $('v-web').innerHTML = `<h1>المواقع والتطبيقات</h1><p class="sub">أسئلة العميل، والخطوات، وقايمة التسليم.</p>${go('web', 'افتحها في خطط العميل')}${paper(webDoc(niche(), plan))}${paper(appDoc(niche(), plan))}`;
+}
+$('v-learn').innerHTML = `<h1>مكتبة الكورسات</h1><p class="sub">كورسات يوتيوب مجانية، متقسمة على شغلك. اختيارها من العنوان والقناة والمدة، مش من مشاهدة الفيديوهات.</p><nav class="jump" aria-label="مواضيع الكورسات">${COURSES.map(([h], k) => `<button type="button" data-jump="${k}">${h}</button>`).join('')}</nav>${COURSES.map(([h, l], k) => `<h2 class="gap" id="course-${k}">${h}</h2><div class="links">${l.map(([n, d, v]) => `<a href="https://www.youtube.com/watch?v=${v}" target="_blank" rel="noopener"><b>${n.includes(': ') ? `<bdi>${n.split(': ')[0]}</bdi>: ${n.split(': ').slice(1).join(': ')}` : n}</b><small>${d}</small></a>`).join('')}</div>`).join('')}`;
+/** الأرقام الافتراضية بس هي اللي بتتغير مع السوق، مش اللي المستخدم كتبه */
+const DEF = { sa: { budget: 10000, aov: 250 }, eg: { budget: 30000, aov: 700 } };
+function setMk(mk) { for (const k of ['budget', 'aov']) if (plan[k] === DEF[plan.mk][k]) plan[k] = DEF[mk][k]; plan.mk = mk; }
+const redo = () => { marketView(); rivalsView(); planView(); skillViews(); };
 function marketView() {
-  const x = NICHES.find(n => n.id === pick), P = { 'سناب': '#f4bd3d', 'تيك توك': '#3fd0c9', 'إنستجرام': '#f277b6', 'جوجل': '#62b6ff' }, body = s => s.replace(/^[^.]*\. (?=الأولى)/, '');
-  $('v-market').innerHTML = `<h1>${x.name} في السعودية</h1><p class="sub">اختار المنتج وشوف تعلن فين وتقول إيه.</p>${chips()}
+  const x = niche(), P = { 'فيسبوك وإنستجرام': '#8fa3ff', 'لينكدإن': '#7fd4ff', 'سناب': '#f4bd3d', 'تيك توك': '#3fd0c9', 'إنستجرام': '#f277b6', 'جوجل': '#62b6ff' }, body = s => s.replace(/^[^.]*\. (?=الأولى)/, '');
+  $('v-market').innerHTML = `<h1>${x.name} في ${x.eg ? 'مصر' : 'السعودية'}</h1><p class="sub">اختار المجال وشوف تعلن فين وتقول إيه.</p>${mkSeg()}${chips()}
   <h2 class="gap">تعلن فين</h2><p>${x.why}</p><div class="bars">${x.split.map(([p, v]) => `<div class="row"><b>${p}</b><div class="pair"><i style="width:${v * 1.8}%;background:${P[p]}"></i><bdi>${v}%</bdi></div></div>`).join('')}</div><p class="note">تقسيمة بداية للتجربة من خبرة عامة، مش أرقام مقاسة. بعد أسبوعين وزّع على حسب تكلفة الأوردر عندك.</p>
   <h2 class="gap">أفكار الإعلانات</h2><p>${body(x.say)}</p><h2 class="gap">المواسم والعروض</h2><p>${x.when}</p><h2 class="gap">خد بالك</h2><p>${x.care}</p><p><button type="button" class="link" data-ask="كلمني عن نيتش ${x.name}">خليه يشرحلي بصوته</button></p>`;
 }
@@ -205,33 +225,39 @@ export async function copy(text, btn) {
 }
 
 // ---- الرسم والتنقل ----
-const VIEWS = ['home', 'plan', ...DEPTS.map(d => d[0])];
+const VIEWS = ['home', 'plan', 'learn', ...DEPTS.map(d => d[0])];
 function render() {
   if (!S.rows.length) return; M = model();
   $('days').innerHTML = [[7, 'أسبوع'], [30, 'شهر'], [90, '3 شهور']].map(([d, n]) => `<button type="button" data-days="${d}" aria-pressed="${d === S.days}">${n}</button>`).join('');
   $('source').textContent = S.file ? `ملفك: ${S.file}` : 'أرقام تجريبية مش حقيقية'; $('reset').hidden = !S.file;
   $('margin-note').textContent = S.marginSet ? '' : 'افتراضي، اكتب هامشك';
-  home(M); performanceView(M); analysisView(M); campaignsView(M); budgetView(M); scaleView(M); salesView(M); marketView(); rivalsView(); planView(); growthView(M); reportView(M);
+  home(M); performanceView(M); analysisView(M); campaignsView(M); budgetView(M); scaleView(M); salesView(M); redo(); growthView(M); reportView(M);
 }
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home'; noTip();
-  for (const x of VIEWS) $(`v-${x}`).hidden = x !== v; $('stage').hidden = v !== 'home'; document.querySelector('.bar').hidden = ['plan', 'market', 'rivals', 'content'].includes(v);
+  for (const x of VIEWS) $(`v-${x}`).hidden = x !== v; $('stage').hidden = v !== 'home'; document.querySelector('.bar').hidden = ['plan', 'market', 'rivals', 'content', 'seo', 'social', 'web', 'learn'].includes(v);
   for (const a of $('nav').children) { const on = a.hash === `#${v}`; on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 
 // ---- الأحداث ----
-const chat = startChat({ $, esc, S, mini, sync: c => { let f = false; const id = c.plan ?? c.niche; if (id && id !== pick) { pick = id; f = true; } if (c.budget && c.budget !== plan.budget) { plan.budget = c.budget; f = true; } if (f) { marketView(); rivalsView(); planView(); } }, setDays: d => { S.days = d; S.sim = {}; render(); } });
+const chat = startChat({ $, esc, S, mini, sync: c => { let f = false; const id = c.plan ?? c.niche; if (id && id !== pick) { pick = id; f = true; } if (c.budget && c.budget !== plan.budget) { plan.budget = c.budget; f = true; } if (c.tab && c.tab !== tab) { tab = c.tab; f = true; } if (c.market && c.market !== plan.mk) { setMk(c.market); f = true; } if (c.svc && c.svc !== plan.svc) { plan.svc = c.svc; plan.fee = 0; f = true; } if (f) redo(); }, setDays: d => { S.days = d; S.sim = {}; render(); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.days) { S.days = +d.days; S.sim = {}; render(); }
-  else if (d.niche) { pick = d.niche; marketView(); rivalsView(); planView(); }
+  if (d.tab) { const y = scrollY; tab = d.tab; if (TABS[d.tab] && SVC[d.tab]) plan.svc = d.tab; planView(); scrollTo(0, y); }
+  else if (d.jump) $(`course-${d.jump}`).scrollIntoView({ block: 'start', behavior: 'smooth' });
+  else if (d.mk) { setMk(d.mk); redo(); }
+  else if (d.svc) { plan.svc = d.svc; plan.fee = 0; planView(); }
+  else if (d.open) { tab = d.open; planView(); location.hash = 'plan'; }
+  else if (d.days) { S.days = +d.days; S.sim = {}; render(); }
+  else if (d.niche) { pick = d.niche; redo(); }
   else if (d.sort) { sort = d.sort; campaignsView(M); }
   else if (d.plan) { for (const x of M.plan.plan) S.sim[x.campaign] = d.plan === 'noor' ? x.suggested_daily : Math.round(x.daily_spend); budgetView(M); }
-  else if (d.ask) { location.hash = 'home'; scrollTo(0, 0); chat.ask(d.ask); }
+  else if (d.ask && b.closest('#quick')) chat.ask(d.ask);
+  else if (d.ask) { location.hash = 'home'; scrollTo({ top: 0, behavior: 'smooth' }); chat.ask(d.ask); }
   else if (b.id === 'plan-copy') { const d = planNow(); copy(`${d.title}\n\n${d.sections.map(([h, l]) => `*${h}*\n${l.map(x => `- ${x}`).join('\n')}`).join('\n\n')}\n\n${d.note}`, b); }
-  else if (b.id === 'plan-save') save('asya-plan.html', new Blob([page('خطة إعلانات', planHtml(planNow()))], { type: 'text/html' }));
+  else if (b.id === 'plan-save') save(`asya-${tab}.html`, new Blob([page('خطة إعلانات', planHtml(planNow()))], { type: 'text/html' }));
   else if (b.id === 'copy') copy(reportText(M), b);
   else if (b.id === 'save') save(`asya-report-${M.to}.html`, new Blob([page('تقرير الحملات', reportHtml(M))], { type: 'text/html' }));
 });

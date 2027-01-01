@@ -1,0 +1,71 @@
+// المكالمة: آسية بتسمع، وتحوّل على المتخصص، والمسرح بيوري مين بيتكلم
+import { voiceCall } from './voice.js';
+import { TEAM, NAME, GREET, respond, visit, periodOf } from './team.js';
+
+const CHIPS = ['خطة النهارده', 'الأداء على 3 شهور', 'أوسّع أنهي حملة؟', 'أكبّر شغلي إزاي؟', 'أنهي حملة بتخسّرني؟'];
+const COLOR = Object.fromEntries(TEAM.map(([id, , c]) => [id, c])), BARS = 41;
+
+export function startChat({ $, esc, S, mini, setDays }) {
+  let live = null, frame = 0, hideTimer = 0, level = 0, who = 'asya'; const ctx = {}, body = document.body;
+  const note = t => { for (const n of ['note', 'live-note']) { $(n).textContent = t; $(n).hidden = !t; } };
+  $('wave').innerHTML = '<i></i>'.repeat(BARS); const bars = [...$('wave').children];
+
+  function buttons() {
+    const on = Boolean(live), st = body.dataset.state; $('end').hidden = !on; $('cut').hidden = !on; $('cut').textContent = st === 'speaking' ? 'قاطع' : 'سمّعني تاني';
+    $('call').textContent = !on ? 'كلّم آسية' : live.muted ? 'افتح المايك' : 'اكتم المايك'; $('call').setAttribute('aria-pressed', String(on && !live.muted));
+    $('core').setAttribute('aria-label', !on ? 'كلّم آسية بالصوت' : st === 'speaking' ? 'قاطع الكلام' : 'آسية');
+  }
+  function mode(state, text) { body.dataset.state = state; $('status').textContent = text; if (state !== 'speaking') point(null); buttons(); }
+  /** السهم والإضاءة. talking: المتخصص نفسه بيتكلم */
+  function point(id, talking) {
+    who = talking ? id : 'asya'; body.dataset.who = talking ? 'agent' : 'asya'; $('orbit').classList.toggle('aim', Boolean(id));
+    document.querySelectorAll('.dept').forEach(e => { const on = e.dataset.dept === id; e.classList.toggle('on', on); e.classList.toggle('talk', on && Boolean(talking)); });
+    if (id) { $('ray').setAttribute('transform', `rotate(${$(`d-${id}`).dataset.turn} 50 50)`); $('beam').style.color = COLOR[id]; }
+    if (talking) body.style.setProperty('--state', COLOR[id]); else body.style.removeProperty('--state');
+    $('who').textContent = talking ? NAME[id] : 'آسية';
+  }
+  function bubble(text, from) {
+    const d = document.createElement('div'); d.className = `msg${from === 'me' ? ' me' : ''}`; if (from !== 'me') { const b = document.createElement('b'); b.textContent = NAME[from] ?? 'آسية'; b.style.color = COLOR[from] ?? 'var(--noor)'; d.append(b); } d.append(text); $('log').append(d); $('log').scrollTop = $('log').scrollHeight;
+  }
+  function card(p) {
+    const c = COLOR[p.to] ?? '#ff7f47', name = NAME[p.to]; $('card').hidden = false; $('card').style.setProperty('--c', c);
+    $('card').innerHTML = `<header><span>${mini(c)}</span><b>${name ?? 'آسية'}</b>${name ? `<a href="#${p.to}">افتح القسم</a>` : ''}</header><p>${esc(p.text)}</p>${p.facts?.length ? `<dl>${p.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}`;
+  }
+  function onPart(p) { // بداية كل جملة
+    const agent = Boolean(NAME[p.to]); body.dataset.state = 'speaking'; point(agent ? p.to : p.via ?? null, agent);
+    $('status').textContent = p.via ? `بتحوّلك على ${NAME[p.via]}` : 'بيرد عليك'; if (!agent && !p.via) $('status').textContent = 'بترد عليك'; if (!p.via) card(p); if (!p.repeat) bubble(p.text, p.to); buttons();
+  }
+  function loop() {
+    cancelAnimationFrame(frame); const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const step = now => {
+      const st = body.dataset.state, talk = st === 'speaking', t = now / 1000, want = talk ? .5 + .28 * Math.sin(t * 9.1) + .22 * Math.sin(t * 15.7) : st === 'listening' ? .2 + .08 * Math.sin(t * 2.4) : .04; level += (want - level) * .25;
+      if (!calm) { $('halo').style.setProperty('--v', level.toFixed(3)); body.style.setProperty('--mouth', talk ? (.3 + level).toFixed(2) : '0');
+        bars.forEach((b, i) => { const mid = 1 - Math.abs(i - (BARS - 1) / 2) / (BARS / 2); b.style.transform = `scaleY(${(.08 + level * mid * (.55 + .45 * Math.sin(t * 11 + i * 1.7))).toFixed(3)})`; }); }
+      frame = live ? requestAnimationFrame(step) : 0;
+    };
+    frame = requestAnimationFrame(step);
+  }
+  const ask4 = text => { const d = periodOf(text); if (d && d !== S.days) setDays(d); try { return respond(text, S, ctx); } catch (e) { console.error(e); return [{ to: 'asya', text: 'حصلت مشكلة في قراية الأرقام. جرّب تاني.', facts: [] }]; } };
+  function open(first) {
+    if (live) return live.say(first); note('');
+    live = voiceCall({ onPart, onMode: mode, onNote: note, onHeard: t => { bubble(t, 'me'); live.say(ask4(t)); }, onMute: buttons }); loop(); live.say(first);
+  }
+  function stop() { const c = live; live = null; c?.end(); note(''); mode('idle', 'دوس على آسية وكلّمها'); }
+  const hello = () => open([{ to: 'asya', text: GREET, facts: [] }]);
+  const ask = t => { t = t.trim(); if (!t) return; bubble(t, 'me'); open(ask4(t)); };
+
+  $('chips').innerHTML = CHIPS.map(c => `<button type="button" data-ask="${c}">${c}</button>`).join('');
+  $('form').onsubmit = e => { e.preventDefault(); const t = $('text').value; $('text').value = ''; ask(t); };
+  $('core').onclick = () => !live ? hello() : body.dataset.state === 'speaking' ? live.cut() : live.muted && live.mute(false);
+  $('call').onclick = () => live ? live.mute(!live.muted) : hello();
+  $('end').onclick = stop; $('cut').onclick = () => body.dataset.state === 'speaking' ? live?.cut() : live?.again();
+  $('talk').onclick = () => $('chat').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('src').onclick = () => $('data').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  $('orbit').addEventListener('click', e => { const d = e.target.closest('.dept'); if (d) open(visit(d.dataset.dept, S, ctx)); });
+  $('adform').onsubmit = e => { e.preventDefault(); const v = id => $(id).value.trim(); location.hash = 'home'; ask(`اكتب إعلان. المنتج: ${v('ad-product')}. الجمهور: ${v('ad-audience') || 'مش محدد'}. العرض: ${v('ad-offer') || 'مفيش'}.`); };
+  addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', () => { clearTimeout(hideTimer); if (document.hidden && live) hideTimer = setTimeout(stop, 20000); });
+  // المتصفح بيمنع الصوت قبل أول دوسة، فأول دوسة في المسرح بتبدأ
+  $('stage').addEventListener('click', e => { if (!live && !e.target.closest('button,a,.card')) hello(); });
+  mode('idle', 'دوس في أي حتة وابدأ الكلام'); loop();
+  return { ask, forget() { if (live) stop(); delete ctx.camp; } };
+}

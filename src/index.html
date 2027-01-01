@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>آسية موظفة الحملات</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><meta name="theme-color" content="#0f0c16"><meta name="apple-mobile-web-app-capable" content="yes">
+<!--CSS--></head>
+<body data-state="idle">
+<header>
+  <a class="brand" href="#home"><span id="logo"></span>آسية</a>
+  <nav id="nav" aria-label="الأقسام"></nav>
+</header>
+<section class="stage" id="stage" aria-label="مكتب آسية">
+  <div class="sky" aria-hidden="true"></div>
+  <div class="orbit" id="orbit">
+    <svg class="rings" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="41"/><circle cx="50" cy="50" r="36" opacity=".5"/><g id="ticks"></g><g id="spokes"></g><circle class="arc" cx="50" cy="50" r="41" pathLength="100"/><circle class="arc two" cx="50" cy="50" r="36" pathLength="100"/></svg>
+    <div class="halo" id="halo" aria-hidden="true"><i></i><i></i><i></i></div>
+    <svg class="beam" id="beam" viewBox="0 0 100 100" aria-hidden="true"><g id="ray"><path class="ray-bg" d="M48.6 29V19.5H51.4V29z"/><path class="ray-run" d="M50 30V19"/><path class="ray-tip" d="M50 13.6L54 20.2H46z"/></g></svg>
+    <button type="button" class="core" id="core" aria-label="كلّم آسية بالصوت"></button>
+  </div>
+  <p class="now"><b id="who">آسية</b><span class="pill" id="status" role="status">دوس على آسية وكلّمها</span></p>
+  <div class="wave" id="wave" aria-hidden="true"></div>
+  <div class="dock">
+    <button type="button" id="talk">المحادثة</button>
+    <button type="button" id="end" class="bad" hidden>إنهاء</button>
+    <button type="button" id="call" class="main">كلّم آسية</button>
+    <button type="button" id="cut" hidden>قاطع</button>
+    <button type="button" id="src">أرقامي</button>
+  </div>
+  <p class="note" id="live-note" role="status" hidden></p>
+  <article class="card" id="card" hidden></article>
+  <small id="call-note"></small>
+</section>
+<div class="bar">
+  <div class="seg" id="days" role="group" aria-label="الفترة"></div>
+  <label class="margin" for="margin">هامش ربحك <input id="margin" type="number" inputmode="numeric" min="1" max="95" step="1"> %</label>
+  <small id="margin-note"></small>
+  <small id="source"></small>
+</div>
+<main>
+  <section id="v-home" class="view home">
+    <div class="desk">
+      <h1 id="headline"></h1>
+      <p id="lead"></p>
+      <div class="kpis" id="kpis"></div>
+      <h2>قرارات محتاجاك</h2>
+      <div id="decisions"></div>
+    </div>
+    <section class="chat" id="chat" aria-label="المحادثة">
+      <h2>المحادثة</h2>
+      <div id="log" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <form id="form"><input id="text" aria-label="اكتب سؤالك" placeholder="اكتب سؤالك هنا" autocomplete="off"><button class="main" id="send">إرسال</button></form>
+      <p class="note" id="note" role="status" hidden></p>
+    </section>
+    <section class="data" id="data">
+      <h2>شغّلها على حملاتك</h2>
+      <p>من مدير الإعلانات: اختار التقسيم حسب اليوم، وصدّر الجدول CSV فيه اسم الحملة والمبلغ المنصرف والظهور والنقرات والنتائج وقيمة المشتريات. الملف بيتقري على جهازك ويتحفظ عليه بس.</p>
+      <div class="acts"><label class="file" for="file">ارفع ملف CSV<input type="file" id="file" accept=".csv,text/csv"></label><button type="button" id="reset" hidden>ارجع للأرقام التجريبية</button></div>
+      <p class="note" id="file-note" role="status" hidden></p>
+    </section>
+  </section>
+  <section id="v-performance" class="view" hidden></section>
+  <section id="v-analysis" class="view" hidden></section>
+  <section id="v-campaigns" class="view" hidden></section>
+  <section id="v-budget" class="view" hidden></section>
+  <section id="v-scale" class="view" hidden></section>
+  <section id="v-growth" class="view" hidden></section>
+  <section id="v-report" class="view" hidden></section>
+  <section id="v-content" class="view" hidden>
+    <h1>اكتبيلي إعلان</h1>
+    <p class="sub">اكتب بتبيع إيه ولمين، ومسؤول المحتوى يقولك إعلان جاهز.</p>
+    <form id="adform">
+      <label for="ad-product">المنتج<input id="ad-product" required placeholder="جاكيت جلد رجالي"></label>
+      <label for="ad-audience">الجمهور<input id="ad-audience" placeholder="شباب من 22 لـ35 في القاهرة"></label>
+      <label for="ad-offer">العرض أو الميزة<input id="ad-offer" placeholder="شحن مجاني، لو فيه"></label>
+      <button class="main" id="ad-go">اكتب الإعلان</button>
+    </form>
+    <p class="note" id="ad-note" role="status" hidden></p>
+    <div id="ads"></div>
+  </section>
+</main>
+<div id="tip" role="status" hidden></div>
+<!--JS-->
+</body></html>

@@ -1,11 +1,11 @@
 // المكالمة: آسية بتسمع، وتحوّل على المتخصص، والمسرح بيوري مين بيتكلم
 import { voiceCall } from './voice.js';
-import { TEAM, NAME, GREET, respond, visit, periodOf } from './team.js';
+import { TEAM, NAME, GREET, BACK, respond, visit, periodOf } from './team.js';
 
-const CHIPS = ['بعنا بكام في 3 شهور؟', 'نعلن فين عن العطور؟', 'أفكار إعلانات للعبايات', 'خطة النهارده', 'أوسّع أنهي حملة؟', 'علّمني'];
+const CHIPS = ['معايا عميل في مجال العطور', 'اعملي استراتيجي بلان للعطور', 'الميزانية 5000 ريال', 'بعنا بكام في 3 شهور؟', 'خطة النهارده', 'علّمني'];
 const COLOR = Object.fromEntries(TEAM.map(([id, , c]) => [id, c])), BARS = 41;
 
-export function startChat({ $, esc, S, mini, setDays }) {
+export function startChat({ $, esc, S, mini, setDays, sync }) {
   let live = null, frame = 0, hideTimer = 0, level = 0, who = 'asya'; const ctx = {}, body = document.body;
   const note = t => { for (const n of ['note', 'live-note']) { $(n).textContent = t; $(n).hidden = !t; } };
   $('wave').innerHTML = '<i></i>'.repeat(BARS); const bars = [...$('wave').children];
@@ -15,6 +15,9 @@ export function startChat({ $, esc, S, mini, setDays }) {
     $('call').textContent = !on ? 'كلّم آسية' : live.muted ? 'افتح المايك' : 'اكتم المايك'; $('call').setAttribute('aria-pressed', String(on && !live.muted));
     $('core').setAttribute('aria-label', !on ? 'كلّم آسية بالصوت' : st === 'speaking' ? 'قاطع الكلام' : 'آسية');
   }
+  /** وإنت في قسم تاني، المكالمة شغالة وده بيرجّعك */
+  function float() { const f = $('float'); f.hidden = !live || ['', '#home'].includes(location.hash); f.textContent = `${$('who').textContent}: ${$('status').textContent}`; }
+  addEventListener('hashchange', float); new MutationObserver(float).observe($('status'), { childList: true });
   function mode(state, text) { body.dataset.state = state; $('status').textContent = text; if (state !== 'speaking') point(null); buttons(); }
   /** السهم والإضاءة. talking: المتخصص نفسه بيتكلم */
   function point(id, talking) {
@@ -29,7 +32,7 @@ export function startChat({ $, esc, S, mini, setDays }) {
   }
   function card(p) {
     const c = COLOR[p.to] ?? '#ff7f47', name = NAME[p.to]; $('card').hidden = false; $('card').style.setProperty('--c', c);
-    $('card').innerHTML = `<header><span>${mini(c)}</span><b>${name ?? 'آسية'}</b>${name ? `<a href="#${p.to}">افتح القسم</a>` : ''}</header><p>${esc(p.text)}</p>${p.facts?.length ? `<dl>${p.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}`;
+    $('card').innerHTML = `<header><span>${mini(c)}</span><b>${name ?? 'آسية'}</b>${name ? `<a href="#${p.link || p.to}">${p.link ? 'افتح الخطة المكتوبة' : 'افتح القسم'}</a>` : ''}</header><p>${esc(p.text)}</p>${p.facts?.length ? `<dl>${p.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}`;
   }
   function onPart(p) { // بداية كل جملة
     const agent = Boolean(NAME[p.to]); body.dataset.state = 'speaking'; point(agent ? p.to : p.via ?? null, agent);
@@ -45,13 +48,13 @@ export function startChat({ $, esc, S, mini, setDays }) {
     };
     frame = requestAnimationFrame(step);
   }
-  const ask4 = text => { const d = periodOf(text); if (d && d !== S.days) setDays(d); try { return respond(text, S, ctx); } catch (e) { console.error(e); return [{ to: 'asya', text: 'حصلت مشكلة في قراية الأرقام. جرّب تاني.', facts: [] }]; } };
+  const ask4 = text => { const d = periodOf(text); if (d && d !== S.days) setDays(d); try { const r = respond(text, S, ctx); sync(ctx); return r; } catch (e) { console.error(e); return [{ to: 'asya', text: 'حصلت مشكلة في قراية الأرقام. جرّب تاني.', facts: [] }]; } };
   function open(first) {
     if (live) return live.say(first); note('');
     live = voiceCall({ onPart, onMode: mode, onNote: note, onPartial: t => { $('heard').textContent = t; $('heard').hidden = !t; }, onHeard: t => { bubble(t, 'me'); live.say(ask4(t)); }, onMute: buttons }); loop(); live.say(first);
   }
   function stop() { const c = live; live = null; c?.end(); note(''); mode('idle', 'دوس على آسية وكلّمها'); }
-  const hello = () => open([{ to: 'asya', text: GREET, facts: [] }]);
+  let met = false; const hello = () => { open([{ to: 'asya', text: met ? BACK : GREET, facts: [] }]); met = true; };
   const ask = t => { t = t.trim(); if (!t) return; bubble(t, 'me'); open(ask4(t)); };
 
   $('chips').innerHTML = CHIPS.map(c => `<button type="button" data-ask="${c}">${c}</button>`).join('');
@@ -63,9 +66,9 @@ export function startChat({ $, esc, S, mini, setDays }) {
   $('orbit').addEventListener('click', e => { const d = e.target.closest('.dept'); if (d) open(visit(d.dataset.dept, S, ctx)); });
   $('adform').onsubmit = e => { e.preventDefault(); const v = id => $(id).value.trim(); location.hash = 'home'; ask(`اكتب إعلان. المنتج: ${v('ad-product')}. الجمهور: ${v('ad-audience') || 'مش محدد'}. العرض: ${v('ad-offer') || 'مفيش'}.`); };
   addEventListener('pagehide', stop);
-  document.addEventListener('visibilitychange', () => { clearTimeout(hideTimer); if (document.hidden && live) hideTimer = setTimeout(stop, 20000); });
+  document.addEventListener('visibilitychange', () => { clearTimeout(hideTimer); if (document.hidden && live) hideTimer = setTimeout(stop, 120000); else live?.back(); });
   // المتصفح بيمنع الصوت قبل أول دوسة، فأول دوسة في المسرح بتبدأ
-  $('stage').addEventListener('click', e => { if (!live && !e.target.closest('button,a,.card')) hello(); });
+  $('stage').addEventListener('click', e => { if (e.target.closest('button,a,.card')) return; !live ? hello() : body.dataset.state === 'speaking' ? live.cut() : live.retry(); });
   mode('idle', 'دوس في أي حتة وابدأ الكلام'); loop();
   return { ask, forget() { if (live) stop(); delete ctx.camp; } };
 }

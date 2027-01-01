@@ -233,29 +233,33 @@ function render() {
   $('margin-note').textContent = S.marginSet ? '' : 'افتراضي، اكتب هامشك';
   home(M); performanceView(M); analysisView(M); campaignsView(M); budgetView(M); scaleView(M); salesView(M); redo(); growthView(M); reportView(M);
 }
-function route() {
-  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home'; noTip();
+let now = 'home';
+/** وقت المكالمة ما نلمسش عنوان الصفحة: سفاري ممكن يقفل المايك مع أي تنقل */
+const go = v => { if (chat.on) route(v); else if (location.hash === `#${v}`) route(v); else location.hash = v; };
+function route(to) {
+  const id = typeof to === 'string' ? to : location.hash.slice(1), v = now = VIEWS.includes(id) ? id : 'home'; noTip();
   for (const x of VIEWS) $(`v-${x}`).hidden = x !== v; $('stage').hidden = v !== 'home'; document.querySelector('.bar').hidden = ['plan', 'market', 'rivals', 'content', 'seo', 'social', 'web', 'learn'].includes(v);
   for (const a of $('nav').children) { const on = a.hash === `#${v}`; on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); if (on) a.scrollIntoView({ block: 'nearest', inline: 'center' }); }
-  scrollTo(0, 0);
+  scrollTo(0, 0); chat.float();
 }
 addEventListener('hashchange', route);
+document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a || !chat.on || e.defaultPrevented) return; e.preventDefault(); route(a.hash.slice(1)); });
 
 // ---- الأحداث ----
-const chat = startChat({ $, esc, S, mini, sync: c => { let f = false; const id = c.plan ?? c.niche; if (id && id !== pick) { pick = id; f = true; } if (c.budget && c.budget !== plan.budget) { plan.budget = c.budget; f = true; } if (c.tab && c.tab !== tab) { tab = c.tab; f = true; } if (c.market && c.market !== plan.mk) { setMk(c.market); f = true; } if (c.svc && c.svc !== plan.svc) { plan.svc = c.svc; plan.fee = 0; f = true; } if (f) redo(); }, setDays: d => { S.days = d; S.sim = {}; render(); } });
+const chat = startChat({ $, esc, S, mini, store, go: v => go(v), view: () => now, sync: c => { let f = false; const id = c.plan ?? c.niche; if (id && id !== pick) { pick = id; f = true; } if (c.budget && c.budget !== plan.budget) { plan.budget = c.budget; f = true; } if (c.tab && c.tab !== tab) { tab = c.tab; f = true; } if (c.market && c.market !== plan.mk) { setMk(c.market); f = true; } if (c.svc && c.svc !== plan.svc) { plan.svc = c.svc; plan.fee = 0; f = true; } if (f) redo(); }, setDays: d => { S.days = d; S.sim = {}; render(); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.tab) { const y = scrollY; tab = d.tab; if (TABS[d.tab] && SVC[d.tab]) plan.svc = d.tab; planView(); scrollTo(0, y); }
   else if (d.jump) $(`course-${d.jump}`).scrollIntoView({ block: 'start', behavior: 'smooth' });
   else if (d.mk) { setMk(d.mk); redo(); }
   else if (d.svc) { plan.svc = d.svc; plan.fee = 0; planView(); }
-  else if (d.open) { tab = d.open; planView(); location.hash = 'plan'; }
+  else if (d.open) { tab = d.open; planView(); go('plan'); }
   else if (d.days) { S.days = +d.days; S.sim = {}; render(); }
   else if (d.niche) { pick = d.niche; redo(); }
   else if (d.sort) { sort = d.sort; campaignsView(M); }
   else if (d.plan) { for (const x of M.plan.plan) S.sim[x.campaign] = d.plan === 'noor' ? x.suggested_daily : Math.round(x.daily_spend); budgetView(M); }
   else if (d.ask && b.closest('#quick')) chat.ask(d.ask);
-  else if (d.ask) { location.hash = 'home'; scrollTo({ top: 0, behavior: 'smooth' }); chat.ask(d.ask); }
+  else if (d.ask) { go('home'); scrollTo({ top: 0, behavior: 'smooth' }); chat.ask(d.ask); }
   else if (b.id === 'plan-copy') { const d = planNow(); copy(`${d.title}\n\n${d.sections.map(([h, l]) => `*${h}*\n${l.map(x => `- ${x}`).join('\n')}`).join('\n\n')}\n\n${d.note}`, b); }
   else if (b.id === 'plan-save') save(`asya-${tab}.html`, new Blob([page('خطة إعلانات', planHtml(planNow()))], { type: 'text/html' }));
   else if (b.id === 'copy') copy(reportText(M), b);

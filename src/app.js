@@ -1,5 +1,6 @@
 import { parseCsv, performance as perf, compare, budget, daily, diagnose, growth, scaling, months, STEPS } from './calc.js';
-import { TEAM } from './team.js';
+import { TEAM, weekdays } from './team.js';
+import { NICHES } from './market.js';
 import CSV from './campaigns.csv';
 import { startChat } from './chat.js';
 
@@ -40,7 +41,7 @@ const profit = t => t.revenue * S.margin / 100 - t.spend;
 
 // ---- تنسيق ----
 const num = (x, d = 0) => x == null ? 'مش متاح' : Number(x).toLocaleString('en', { maximumFractionDigits: d });
-const egp = x => x == null ? 'مش متاح' : `<bdi>${x < 0 ? '−' : ''}${num(Math.abs(x))}</bdi> ج`;
+const egp = x => x == null ? 'مش متاح' : `<bdi>${x < 0 ? '−' : ''}${num(Math.abs(x))}</bdi> ر.س`;
 const xr = x => x == null ? 'مش متاح' : `<bdi>${num(x, 2)}</bdi>`;
 /** good: 1 الزيادة حلوة، -1 الزيادة وحشة، 0 محايد */
 const chg = (x, good = 1) => x == null ? '' : x === 0 ? '<span class="chg">ثابت</span>' : `<span class="chg ${!good ? '' : x * good > 0 ? 'up' : 'down'}">${x > 0 ? '▲ زاد' : '▼ قل'} <bdi>${Math.abs(x)}%</bdi></span>`;
@@ -57,14 +58,14 @@ function model() {
 }
 export function decisions(m) {
   const d = [];
-  for (const x of m.low) d.push({ k: 'down', c: x.campaign, t: `قلّل ميزانية «${x.campaign}» 20%`, w: `كل جنيه بيرجّع ${num(x.roas, 2)}، ونقطة التعادل ${num(even(), 2)}. ${x.conversions < 10 ? `عدد الأوردرات ${x.conversions} بس، فتابعها كام يوم قبل ما توقفها.` : 'لو ما اتحسنتش في كام يوم، وقّفها.'}` });
-  for (const x of m.high) d.push({ k: 'up', c: x.campaign, t: `زوّد ميزانية «${x.campaign}» 20%`, w: `أعلى من المتوسط: كل جنيه بيرجّع ${num(x.roas, 2)}. زوّد بالتدريج، لأن العائد ممكن يقل لما الجمهور يوسع.` });
+  for (const x of m.low) d.push({ k: 'down', c: x.campaign, t: `قلّل ميزانية «${x.campaign}» 20%`, w: `كل ريال بيرجّع ${num(x.roas, 2)}، ونقطة التعادل ${num(even(), 2)}. ${x.conversions < 10 ? `عدد الأوردرات ${x.conversions} بس، فتابعها كام يوم قبل ما توقفها.` : 'لو ما اتحسنتش في كام يوم، وقّفها.'}` });
+  for (const x of m.high) d.push({ k: 'up', c: x.campaign, t: `زوّد ميزانية «${x.campaign}» 20%`, w: `أعلى من المتوسط: كل ريال بيرجّع ${num(x.roas, 2)}. زوّد بالتدريج، لأن العائد ممكن يقل لما الجمهور يوسع.` });
   for (const x of m.list) if (x.dx?.direction < 0 && x.act >= 0) d.push({ k: 'down', c: x.campaign, t: `راجع «${x.campaign}»`, w: `العائد قل ${Math.abs(x.dx.change_percent.roas)}%. أكبر سبب في الأرقام: ${WHY[x.dx.driver][0]}.` });
   return d.length ? d : [{ k: 'hold', t: 'كمّل زي ما إنت', w: 'مفيش حملة محتاجة تغيير دلوقتي.' }];
 }
 const kpis = m => [
   ['الصرف', egp(m.total.spend), chg(m.c.change_percent.spend, 0)], ['الإيراد', egp(m.total.revenue), chg(m.c.change_percent.revenue)],
-  ['كل جنيه بيرجّع', xr(m.total.roas), chg(m.c.change_percent.roas)], ['ربح بعد الإعلانات', egp(m.profit), `<small>بهامش ${S.margin}%</small>`],
+  ['كل ريال بيرجّع', xr(m.total.roas), chg(m.c.change_percent.roas)], ['ربح بعد الإعلانات', egp(m.profit), `<small>بهامش ${S.margin}%</small>`],
 ].map(([l, v, c]) => `<div class="kpi"><small>${l}</small><span class="big">${v}</span>${c}</div>`).join('');
 const verdict = m => m.profit < 0 ? 'الإعلانات بتخسّرك في الفترة دي' : m.low.length === 1 ? `الحسابات كسبانة، و«${m.low[0].campaign}» بتاكل من الربح` : m.low.length ? `الحسابات كسبانة، و${m.low.length === 2 ? 'حملتين' : `${m.low.length} حملات`} محتاجين تقليل` : 'الحسابات كسبانة وكل الحملات ماشية كويس';
 
@@ -79,7 +80,7 @@ function home(m) {
 }
 function performanceView(m) {
   const t = m.total, sp = t.spend || 1, rv = t.revenue || 1, big = Math.max(1, ...m.list.flatMap(x => [x.spend / sp * 100, x.revenue / rv * 100]));
-  $('v-performance').innerHTML = `<h1>كل جنيه رجّع ${xr(t.roas)} جنيه</h1><p class="sub">${span(m.from, m.to)}، ونقطة التعادل عند ${xr(even())} بهامش ${S.margin}%.</p><div class="kpis">${[
+  $('v-performance').innerHTML = `<h1>كل ريال رجّع ${xr(t.roas)} ريال</h1><p class="sub">${span(m.from, m.to)}، ونقطة التعادل عند ${xr(even())} بهامش ${S.margin}%.</p><div class="kpis">${[
     ['الأوردرات', `<bdi>${num(t.conversions)}</bdi>`, chg(m.c.change_percent.conversions)], ['تكلفة الأوردر', egp(t.cpa), chg(m.c.change_percent.cpa, -1)], ['نسبة النقر', `<bdi>${num(t.ctr_percent, 2)}%</bdi>`, chg(m.c.change_percent.ctr_percent)], ['ربح بعد الإعلانات', egp(m.profit), '']].map(([l, v, c]) => `<div class="kpi"><small>${l}</small><span class="big">${v}</span>${c}</div>`).join('')}</div>
   <figure class="fig"><h2>الصرف والإيراد يوم بيوم</h2><div class="legend"><span><i style="background:var(--rev)"></i>الإيراد</span><span><i style="background:var(--spend)"></i>الصرف</span></div><svg id="trend" tabindex="0" role="img" aria-label="خط الإيراد وخط الصرف لكل يوم، والأرقام في الجدول تحت"></svg>
   <details><summary>الأرقام في جدول</summary><div class="scroll"><table><thead><tr><th>اليوم</th><th>الصرف</th><th>الإيراد</th><th>أوردرات</th></tr></thead><tbody>${daily(S.rows, { days: S.days }).map(d => `<tr><td><bdi>${md(d.date)}</bdi></td><td>${egp(d.spend)}</td><td>${egp(d.revenue)}</td><td><bdi>${d.conversions}</bdi></td></tr>`).join('')}</tbody></table></div></details></figure>
@@ -109,19 +110,34 @@ addEventListener('pointermove', over); addEventListener('pointerdown', over); ad
 addEventListener('keydown', e => { if (e.target.id !== 'trend' || !/^Arrow(Left|Right)$/.test(e.key)) return; e.preventDefault(); at = at < 0 ? pts.length - 1 : Math.min(pts.length - 1, Math.max(0, at + (e.key === 'ArrowRight' ? 1 : -1))); tip(at, e.target.getBoundingClientRect()); });
 
 const reason = x => { const d = x.dx; if (!d) return ''; if (d.driver && d.direction < 0) return `${WHY[d.driver][0]}. ${WHY[d.driver][1]}`; if (d.driver) return `${GOOD[d.driver]}، وده أكبر سبب للتحسن.`; return d.change_percent.roas == null ? 'مفيش فترة قبلها كاملة للمقارنة.' : 'العائد قريب من الفترة اللي قبلها.'; };
+function salesView(m) {
+  const t = m.total, D = daily(S.rows, { days: S.days }), aov = t.conversions ? t.revenue / t.conversions : null, list = [...m.list].sort((a, b) => b.revenue - a.revenue), big = Math.max(1, list[0]?.revenue), w = weekdays(S.rows), mo = months(S.rows), topMo = Math.max(1, ...mo.map(x => x.revenue)), best = D.reduce((a, b) => b.revenue > a.revenue ? b : a);
+  const bars = (rows, max) => `<div class="bars">${rows.map(([n, v, c]) => `<div class="row"><b>${n}</b><div class="pair wide"><i style="width:${v / max * 100}%;background:var(--rev)"></i><span>${egp(v)} ${c ?? ''}</span></div></div>`).join('')}</div>`;
+  $('v-sales').innerHTML = `<h1>بعت بـ${egp(t.revenue)}</h1><p class="sub">${span(m.from, m.to)}. دي المبيعات اللي جت من الإعلانات بس. مبيعات المتجر كلها بتيجي من سلة أو زد.</p><div class="kpis">${[['الأوردرات', `<bdi>${num(t.conversions)}</bdi>`, chg(m.c.change_percent.conversions)], ['أوردرات في اليوم', `<bdi>${num(t.conversions / D.length, 1)}</bdi>`, ''], ['متوسط الأوردر', egp(aov), ''], ['أعلى يوم', egp(best.revenue), `<small>${md(best.date)}</small>`]].map(([l, v, c]) => `<div class="kpi"><small>${l}</small><span class="big">${v}</span>${c}</div>`).join('')}</div>
+  <h2 class="gap">مين باع أكتر</h2>${bars(list.map(x => [esc(x.campaign), x.revenue, chg(x.chg.revenue)]), big)}
+  ${mo.length > 1 ? `<h2 class="gap">شهر بشهر</h2>${bars(mo.map((x, i) => [span(x.from, x.to), x.revenue, i ? chg(Math.round((x.revenue / mo[i - 1].revenue - 1) * 100)) : '']), topMo)}` : ''}
+  <h2 class="gap">أقوى أيام الأسبوع</h2>${bars(w.map(x => [x.name, x.avg]), Math.max(1, w[0]?.avg))}<p class="note">متوسط البيع في اليوم، من آخر 90 يوم.</p>`;
+}
+let pick = 'perfume';
+function marketView() {
+  const x = NICHES.find(n => n.id === pick), P = { 'سناب': '#f4bd3d', 'تيك توك': '#3fd0c9', 'إنستجرام': '#f277b6', 'جوجل': '#62b6ff' }, body = s => s.replace(/^[^.]*\. (?=الأولى)/, '');
+  $('v-market').innerHTML = `<h1>${x.name} في السعودية</h1><p class="sub">اختار المنتج وشوف تعلن فين وتقول إيه.</p><div class="chips" role="group" aria-label="المنتج">${NICHES.map(n => `<button type="button" data-niche="${n.id}" aria-pressed="${n.id === pick}" ${n.id === pick ? 'style="background:var(--raise)"' : ''}>${n.name}</button>`).join('')}</div>
+  <h2 class="gap">تعلن فين</h2><p>${x.why}</p><div class="bars">${x.split.map(([p, v]) => `<div class="row"><b>${p}</b><div class="pair"><i style="width:${v * 1.8}%;background:${P[p]}"></i><bdi>${v}%</bdi></div></div>`).join('')}</div><p class="note">تقسيمة بداية للتجربة من خبرة عامة، مش أرقام مقاسة. بعد أسبوعين وزّع على حسب تكلفة الأوردر عندك.</p>
+  <h2 class="gap">أفكار الإعلانات</h2><p>${body(x.say)}</p><h2 class="gap">المواسم والعروض</h2><p>${x.when}</p><h2 class="gap">خد بالك</h2><p>${x.care}</p><p><button type="button" class="link" data-ask="كلمني عن نيتش ${x.name}">خليه يشرحلي بصوته</button></p>`;
+}
 function analysisView(m) {
   const worst = m.list.filter(x => x.dx?.direction < 0).sort((a, b) => a.dx.change_percent.roas - b.dx.change_percent.roas)[0];
-  $('v-analysis').innerHTML = `<h1>${worst ? `«${esc(worst.campaign)}» أكتر حملة وقعت` : m.has ? 'مفيش حملة عائدها وقع' : 'أرقام كل مرحلة'}</h1><p class="sub">العائد بيتحدد بأربع حاجات: سعر الظهور، النقر، الشراء، وقيمة الأوردر. الإطار البرتقالي على أكتر واحدة أثرت. الأرقام بتقول فين المشكلة، أما السبب نفسه فاحتمال محتاج مراجعة.</p>${m.list.map(x => `<div class="why"><div><h2>${esc(x.campaign)}</h2>كل جنيه بيرجّع ${xr(x.roas)} ${chg(x.dx?.change_percent.roas)}<p>${esc(reason(x))}${x.conversions < 10 ? ` عدد الأوردرات ${x.conversions} بس، فالحكم لسه بدري.` : ''}</p></div><div class="steps">${Object.entries(STAGE).map(([k, n]) => `<div class="step ${x.dx?.driver === k ? 'hit' : ''}"><small>${n}</small><b>${x.dx?.now[k] == null ? '<small>مش متاح</small>' : k === 'ctr' || k === 'cvr' ? `<bdi>${num(x.dx.now[k], 2)}%</bdi>` : egp(x.dx.now[k])}</b>${chg(x.dx?.change_percent[k], k === 'cpm' ? -1 : 1)}</div>`).join('')}</div></div>`).join('')}`;
+  $('v-analysis').innerHTML = `<h1>${worst ? `«${esc(worst.campaign)}» أكتر حملة وقعت` : m.has ? 'مفيش حملة عائدها وقع' : 'أرقام كل مرحلة'}</h1><p class="sub">العائد بيتحدد بأربع حاجات: سعر الظهور، النقر، الشراء، وقيمة الأوردر. الإطار البرتقالي على أكتر واحدة أثرت. الأرقام بتقول فين المشكلة، أما السبب نفسه فاحتمال محتاج مراجعة.</p>${m.list.map(x => `<div class="why"><div><h2>${esc(x.campaign)}</h2>كل ريال بيرجّع ${xr(x.roas)} ${chg(x.dx?.change_percent.roas)}<p>${esc(reason(x))}${x.conversions < 10 ? ` عدد الأوردرات ${x.conversions} بس، فالحكم لسه بدري.` : ''}</p></div><div class="steps">${Object.entries(STAGE).map(([k, n]) => `<div class="step ${x.dx?.driver === k ? 'hit' : ''}"><small>${n}</small><b>${x.dx?.now[k] == null ? '<small>مش متاح</small>' : k === 'ctr' || k === 'cvr' ? `<bdi>${num(x.dx.now[k], 2)}%</bdi>` : egp(x.dx.now[k])}</b>${chg(x.dx?.change_percent[k], k === 'cpm' ? -1 : 1)}</div>`).join('')}</div></div>`).join('')}`;
 }
 let sort = 'spend';
 function campaignsView(m) {
-  const rows = [...m.list].sort((a, b) => (b[sort] ?? -Infinity) - (a[sort] ?? -Infinity)), H = ['الحملة', 'الصرف', 'الإيراد', 'أوردرات', 'تكلفة الأوردر', 'كل جنيه بيرجّع', 'الربح', 'القرار'];
+  const rows = [...m.list].sort((a, b) => (b[sort] ?? -Infinity) - (a[sort] ?? -Infinity)), H = ['الحملة', 'الصرف', 'الإيراد', 'أوردرات', 'تكلفة الأوردر', 'كل ريال بيرجّع', 'الربح', 'القرار'];
   $('v-campaigns').innerHTML = `<h1><bdi>${m.list.filter(x => x.profit > 0).length}</bdi> من <bdi>${m.list.length}</bdi> حملات كسبانة</h1><p class="sub">الربح محسوب بهامش ${S.margin}%، بعد خصم مصاريف الإعلان.</p><div class="chips" role="group" aria-label="الترتيب">${[['spend', 'الأعلى صرف'], ['revenue', 'الأعلى إيراد'], ['roas', 'الأعلى عائد'], ['profit', 'الأعلى ربح']].map(([k, n]) => `<button type="button" data-sort="${k}" aria-pressed="${k === sort}" ${k === sort ? 'style="background:var(--raise)"' : ''}>${n}</button>`).join('')}</div>
   <div class="scroll"><table class="stack"><thead><tr>${H.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(x => `<tr>${[esc(x.campaign), egp(x.spend), `${egp(x.revenue)}<br>${chg(x.chg.revenue)}`, `<bdi>${num(x.conversions)}</bdi>`, `${egp(x.cpa)}<br>${chg(x.chg.cpa, -1)}`, xr(x.roas), egp(x.profit), tag(x.act)].map((v, i) => `<td ${i ? 'class="n"' : ''} data-l="${H[i]}">${v}</td>`).join('')}</tr>`).join('')}</tbody><tfoot><tr>${['الإجمالي', egp(m.total.spend), egp(m.total.revenue), `<bdi>${num(m.total.conversions)}</bdi>`, egp(m.total.cpa), xr(m.total.roas), egp(m.profit), ''].map((v, i) => `<td data-l="${H[i]}" ${i === 7 ? 'hidden' : 'class="n"'}>${v}</td>`).join('')}</tr></tfoot></table></div>`;
 }
 function budgetView(m) {
   for (const x of m.plan.plan) S.sim[x.campaign] ??= x.suggested_daily;
-  $('v-budget').innerHTML = `<h1>وزّع ميزانيتك اليومية</h1><p class="sub">حرّك الميزانية وشوف التأثير. دي تجربة على الورق، والتنفيذ من مدير الإعلانات.</p><div class="sim"><div><div class="acts"><button type="button" data-plan="noor">اقتراح آسية</button><button type="button" data-plan="now">الميزانية الحالية</button></div>${m.plan.plan.map((x, i) => `<div class="slide"><div><label for="s${i}">${esc(x.campaign)}</label><span id="o${i}"></span></div><input type="range" id="s${i}" data-i="${i}" min="0" max="${Math.max(10, Math.ceil(x.daily_spend * 2))}" step="1" value="${S.sim[x.campaign]}"><small>الحالي ${egp(x.daily_spend)}، وكل جنيه بيرجّع ${xr(x.roas)}</small></div>`).join('')}</div><div class="sum" id="sum"></div></div>`;
+  $('v-budget').innerHTML = `<h2 class="gap">وزّع ميزانيتك اليومية</h2><p class="sub">حرّك الميزانية وشوف التأثير. دي تجربة على الورق، والتنفيذ من مدير الإعلانات.</p><div class="sim"><div><div class="acts"><button type="button" data-plan="noor">اقتراح آسية</button><button type="button" data-plan="now">الميزانية الحالية</button></div>${m.plan.plan.map((x, i) => `<div class="slide"><div><label for="s${i}">${esc(x.campaign)}</label><span id="o${i}"></span></div><input type="range" id="s${i}" data-i="${i}" min="0" max="${Math.max(10, Math.ceil(x.daily_spend * 2))}" step="1" value="${S.sim[x.campaign]}"><small>الحالي ${egp(x.daily_spend)}، وكل ريال بيرجّع ${xr(x.roas)}</small></div>`).join('')}</div><div class="sum" id="sum"></div></div>`;
   simulate();
 }
 function simulate() {
@@ -133,9 +149,9 @@ function simulate() {
 const STATE = { ready: ['up', 'جاهزة تكبر'], hold: ['hold', 'ثبّتها وراقب'], data: ['hold', 'محتاجة أوردرات أكتر'], stop: ['down', 'ما تتوسعش'] };
 function scaleView(m) {
   const list = scaling(S.rows, { days: S.days, breakeven: even(), margin: S.margin }), lead = list.find(x => x.state === 'ready');
-  $('v-scale').innerHTML = `<h1>${lead ? `كبّر «${esc(lead.campaign)}» الأول` : 'مفيش حملة جاهزة تكبر دلوقتي'}</h1><p class="sub">الجاهزة للتوسيع: عائدها أعلى من التعادل بـ20% على الأقل، وجابت 10 أوردرات أو أكتر، وعائدها مش بيقع.</p>
-  ${lead ? `<h2>سلم الزيادة</h2><div class="ladder">${lead.ladder.map(s => `<div class="rung"><small>${s.step ? `اليوم ${s.step * 3}` : 'دلوقتي'}</small><b>${egp(s.spend)}</b><small>في اليوم</small><dl><div><dt>الربح لو العائد ثبت</dt><dd>${egp(s.same)}</dd></div><div><dt>لو قل 10% كل مرة</dt><dd>${egp(s.careful)}</dd></div></dl></div>`).join('')}</div><p class="note">زوّد 20% كل 3 أيام، ${STEPS} مرات. لو كل جنيه رجّع أقل من ${xr(even())}، ارجع للخطوة اللي قبلها. الربح تقديري مش وعد.</p>` : ''}
-  <h2 class="gap">مين يكبر ومين لأ</h2><div class="scroll"><table class="stack"><thead><tr><th>الحملة</th><th>كل جنيه بيرجّع</th><th>أوردرات</th><th>في اليوم</th><th>الحكم</th></tr></thead><tbody>${list.map(x => `<tr><td>${esc(x.campaign)}</td><td class="n" data-l="كل جنيه بيرجّع">${xr(x.roas)}</td><td class="n" data-l="أوردرات"><bdi>${num(x.orders)}</bdi></td><td class="n" data-l="في اليوم">${egp(x.daily)}</td><td class="n" data-l="الحكم"><span class="tag ${STATE[x.state][0]}">${STATE[x.state][1]}</span></td></tr>`).join('')}</tbody></table></div>`;
+  $('scale-main').innerHTML = `<h1>${lead ? `كبّر «${esc(lead.campaign)}» الأول` : 'مفيش حملة جاهزة تكبر دلوقتي'}</h1><p class="sub">الجاهزة للتوسيع: عائدها أعلى من التعادل بـ20% على الأقل، وجابت 10 أوردرات أو أكتر، وعائدها مش بيقع.</p>
+  ${lead ? `<h2>سلم الزيادة</h2><div class="ladder">${lead.ladder.map(s => `<div class="rung"><small>${s.step ? `اليوم ${s.step * 3}` : 'دلوقتي'}</small><b>${egp(s.spend)}</b><small>في اليوم</small><dl><div><dt>الربح لو العائد ثبت</dt><dd>${egp(s.same)}</dd></div><div><dt>لو قل 10% كل مرة</dt><dd>${egp(s.careful)}</dd></div></dl></div>`).join('')}</div><p class="note">زوّد 20% كل 3 أيام، ${STEPS} مرات. لو كل ريال رجّع أقل من ${xr(even())}، ارجع للخطوة اللي قبلها. الربح تقديري مش وعد.</p>` : ''}
+  <h2 class="gap">مين يكبر ومين لأ</h2><div class="scroll"><table class="stack"><thead><tr><th>الحملة</th><th>كل ريال بيرجّع</th><th>أوردرات</th><th>في اليوم</th><th>الحكم</th></tr></thead><tbody>${list.map(x => `<tr><td>${esc(x.campaign)}</td><td class="n" data-l="كل ريال بيرجّع">${xr(x.roas)}</td><td class="n" data-l="أوردرات"><bdi>${num(x.orders)}</bdi></td><td class="n" data-l="في اليوم">${egp(x.daily)}</td><td class="n" data-l="الحكم"><span class="tag ${STATE[x.state][0]}">${STATE[x.state][1]}</span></td></tr>`).join('')}</tbody></table></div>`;
 }
 let goal = 0;
 function growthView(m) {
@@ -145,7 +161,7 @@ function growthView(m) {
   ${mo.length > 1 ? `<h2>شهر بشهر</h2><div class="bars">${mo.map((x, i) => `<div class="row"><b>${span(x.from, x.to)}</b><div class="pair wide"><i style="width:${x.revenue / top * 100}%;background:var(--rev)"></i><span>${egp(x.revenue)} ${i ? chg(Math.round((x.revenue / mo[i - 1].revenue - 1) * 100)) : ''}</span></div></div>`).join('')}</div><p class="note">الشهر هنا 30 يوم. العائد: ${mo.map(x => xr(x.roas)).join('، ')}.</p>` : ''}
   ${g.moves.length ? `<h2 class="gap">مين زوّد الإيراد ومين نقّصه</h2><div class="bars">${g.moves.map(x => `<div class="row"><b>${esc(x.campaign)}</b><div class="pair wide"><i style="width:${Math.abs(x.diff) / big * 100}%;background:var(${x.diff < 0 ? '--spend' : '--rev'})"></i><span>${x.diff > 0 ? '+' : ''}${egp(x.diff)}</span></div></div>`).join('')}</div>` : ''}
   <h2 class="gap">رحلة العميل</h2><div class="steps three">${fun.map(([n, v, c, s]) => `<div class="step"><small>${n}</small><b><bdi>${num(v)}</bdi></b><small>${s}</small>${chg(c)}</div>`).join('')}</div>
-  <h2 class="gap">عايز توصل لإيراد كام في الشهر؟</h2><div class="target"><label for="goal">الهدف بالجنيه<input id="goal" type="number" inputmode="numeric" min="1000" step="1000" value="${goal}"></label><div class="sum" id="plan"></div></div><p class="note">لقياس النمو بالكامل، هات من متجرك عدد العملاء الجداد وكام واحد رجع اشترى. ملف الإعلانات مفيهوش ده.</p>`;
+  <h2 class="gap">عايز توصل لإيراد كام في الشهر؟</h2><div class="target"><label for="goal">الهدف بالريال<input id="goal" type="number" inputmode="numeric" min="1000" step="1000" value="${goal}"></label><div class="sum" id="plan"></div></div><p class="note">لقياس النمو بالكامل، هات من متجرك عدد العملاء الجداد وكام واحد رجع اشترى. ملف الإعلانات مفيهوش ده.</p>`;
   target();
 }
 function target() {
@@ -156,7 +172,7 @@ function target() {
 function reportData(m) {
   const t = m.total, plain = h => h.replace(/<[^>]+>/g, '');
   return { title: 'تقرير أداء الحملات الإعلانية', when: plain(span(m.from, m.to)), sample: !S.file, sections: [
-    ['الخلاصة', [`${verdict(m)}.`, `الصرف ${num(t.spend)} ج، والإيراد ${num(t.revenue)} ج من ${num(t.conversions)} أوردر. كل جنيه رجّع ${num(t.roas, 2)}.`, `الربح بعد الإعلانات ${plain(egp(m.profit))}، بهامش ربح ${S.margin}%${S.marginSet ? '' : ' (افتراضي، عدّله لهامشك)'}.`]],
+    ['الخلاصة', [`${verdict(m)}.`, `الصرف ${num(t.spend)} ر.س، والإيراد ${num(t.revenue)} ر.س من ${num(t.conversions)} أوردر. كل ريال رجّع ${num(t.roas, 2)}.`, `الربح بعد الإعلانات ${plain(egp(m.profit))}، بهامش ربح ${S.margin}%${S.marginSet ? '' : ' (افتراضي، عدّله لهامشك)'}.`]],
     ...(m.has ? [['مقارنة بالفترة اللي قبلها', [['الصرف', 'spend'], ['الإيراد', 'revenue'], ['الأوردرات', 'conversions'], ['تكلفة الأوردر', 'cpa']].map(([n, k]) => { const v = m.c.change_percent[k]; return `${n}: ${v == null ? 'مش متاح' : v === 0 ? 'ثابت' : `${v > 0 ? 'زيادة' : 'انخفاض'} ${Math.abs(v)}%`}`; })]] : []),
     ['الحملات', null],
     ['التشخيص', m.list.filter(x => x.dx?.driver).map(x => `${x.campaign}: العائد ${x.dx.direction < 0 ? 'قل' : 'زاد'} ${Math.abs(x.dx.change_percent.roas)}%. ${reason(x)}`)],
@@ -165,7 +181,7 @@ function reportData(m) {
 }
 const repTable = m => `<div class="scroll"><table><thead><tr><th>الحملة</th><th>الصرف</th><th>الإيراد</th><th>العائد</th><th>القرار</th></tr></thead><tbody>${m.list.map(x => `<tr><td>${esc(x.campaign)}</td><td>${num(x.spend)}</td><td>${num(x.revenue)}</td><td>${num(x.roas, 2)}</td><td>${TAG[Math.sign(x.act)][1]}</td></tr>`).join('')}</tbody></table></div>`;
 const reportHtml = m => { const r = reportData(m); return `<h1>${r.title}</h1><small>${r.when}${r.sample ? '، على أرقام تجريبية مش حقيقية' : ''}</small>${r.sections.map(([h, l]) => `<h2>${h}</h2>${l ? `<ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : repTable(m)}`).join('')}`; };
-const reportText = m => { const r = reportData(m); return `${r.title}\n${r.when}${r.sample ? ' (أرقام تجريبية مش حقيقية)' : ''}\n\n${r.sections.map(([h, l]) => `*${h}*\n${(l ?? m.list.map(x => `${x.campaign}: صرف ${num(x.spend)} ج، إيراد ${num(x.revenue)} ج، كل جنيه رجّع ${num(x.roas, 2)}، القرار: ${TAG[Math.sign(x.act)][1]}`)).map(x => `- ${x}`).join('\n')}`).join('\n\n')}`; };
+const reportText = m => { const r = reportData(m); return `${r.title}\n${r.when}${r.sample ? ' (أرقام تجريبية مش حقيقية)' : ''}\n\n${r.sections.map(([h, l]) => `*${h}*\n${(l ?? m.list.map(x => `${x.campaign}: صرف ${num(x.spend)} ر.س، إيراد ${num(x.revenue)} ر.س، كل ريال رجّع ${num(x.roas, 2)}، القرار: ${TAG[Math.sign(x.act)][1]}`)).map(x => `- ${x}`).join('\n')}`).join('\n\n')}`; };
 const save = (filename, data) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); };
 function reportView(m) {
   $('v-report').innerHTML = `<div class="acts"><button type="button" class="main" id="copy">انسخ التقرير</button><button type="button" id="save">نزّله ملف</button></div><p class="note" id="rep-note" role="status">بيتكتب لوحده من أرقام الفترة اللي فوق. انسخه وابعته على واتساب.</p><article class="paper">${reportHtml(m)}</article>`;
@@ -181,7 +197,7 @@ function render() {
   $('days').innerHTML = [[7, 'أسبوع'], [30, 'شهر'], [90, '3 شهور']].map(([d, n]) => `<button type="button" data-days="${d}" aria-pressed="${d === S.days}">${n}</button>`).join('');
   $('source').textContent = S.file ? `ملفك: ${S.file}` : 'أرقام تجريبية مش حقيقية'; $('reset').hidden = !S.file;
   $('margin-note').textContent = S.marginSet ? '' : 'افتراضي، اكتب هامشك';
-  home(M); performanceView(M); analysisView(M); campaignsView(M); budgetView(M); scaleView(M); growthView(M); reportView(M);
+  home(M); performanceView(M); analysisView(M); campaignsView(M); budgetView(M); scaleView(M); salesView(M); marketView(); growthView(M); reportView(M);
 }
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home'; noTip();
@@ -196,9 +212,10 @@ const chat = startChat({ $, esc, S, mini, setDays: d => { S.days = d; S.sim = {}
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.days) { S.days = +d.days; S.sim = {}; render(); }
+  else if (d.niche) { pick = d.niche; marketView(); }
   else if (d.sort) { sort = d.sort; campaignsView(M); }
   else if (d.plan) { for (const x of M.plan.plan) S.sim[x.campaign] = d.plan === 'noor' ? x.suggested_daily : Math.round(x.daily_spend); budgetView(M); }
-  else if (d.ask) { chat.ask(d.ask); $('chat').scrollIntoView({ block: 'start' }); }
+  else if (d.ask) { location.hash = 'home'; scrollTo(0, 0); chat.ask(d.ask); }
   else if (b.id === 'copy') copy(reportText(M), b);
   else if (b.id === 'save') save(`asya-report-${M.to}.html`, new Blob([`<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>تقرير الحملات</title><style>body{font:16px/1.7 Tahoma,sans-serif;max-width:800px;margin:24px auto;padding:0 16px}table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:8px;border-bottom:1px solid #ddd}</style>${reportHtml(M)}</html>`], { type: 'text/html' }));
 });

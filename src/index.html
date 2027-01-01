@@ -27,6 +27,7 @@
     <button type="button" id="cut" hidden>قاطع</button>
     <button type="button" id="src">أرقامي</button>
   </div>
+  <p class="heard" id="heard" hidden></p>
   <p class="note" id="live-note" role="status" hidden></p>
   <article class="card" id="card" hidden></article>
   <small id="call-note"></small>
@@ -63,17 +64,18 @@
   <section id="v-performance" class="view" hidden></section>
   <section id="v-analysis" class="view" hidden></section>
   <section id="v-campaigns" class="view" hidden></section>
-  <section id="v-budget" class="view" hidden></section>
-  <section id="v-scale" class="view" hidden></section>
+  <section id="v-sales" class="view" hidden></section>
+  <section id="v-market" class="view" hidden></section>
+  <section id="v-scale" class="view" hidden><div id="scale-main"></div><div id="v-budget"></div></section>
   <section id="v-growth" class="view" hidden></section>
   <section id="v-report" class="view" hidden></section>
   <section id="v-content" class="view" hidden>
     <h1>اكتبيلي إعلان</h1>
     <p class="sub">اكتب بتبيع إيه ولمين، ومسؤول المحتوى يقولك إعلان جاهز.</p>
     <form id="adform">
-      <label for="ad-product">المنتج<input id="ad-product" required placeholder="جاكيت جلد رجالي"></label>
-      <label for="ad-audience">الجمهور<input id="ad-audience" placeholder="شباب من 22 لـ35 في القاهرة"></label>
-      <label for="ad-offer">العرض أو الميزة<input id="ad-offer" placeholder="شحن مجاني، لو فيه"></label>
+      <label for="ad-product">المنتج<input id="ad-product" required placeholder="عطر عود للرجال"></label>
+      <label for="ad-audience">الجمهور<input id="ad-audience" placeholder="شباب من 22 لـ35 في الرياض"></label>
+      <label for="ad-offer">العرض أو الميزة<input id="ad-offer" placeholder="توصيل مجاني، لو فيه"></label>
       <button class="main" id="ad-go">اكتب الإعلان</button>
     </form>
     <p class="note" id="ad-note" role="status" hidden></p>

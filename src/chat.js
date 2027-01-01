@@ -2,7 +2,7 @@
 import { voiceCall } from './voice.js';
 import { TEAM, NAME, GREET, respond, visit, periodOf } from './team.js';
 
-const CHIPS = ['خطة النهارده', 'الأداء على 3 شهور', 'أوسّع أنهي حملة؟', 'أكبّر شغلي إزاي؟', 'أنهي حملة بتخسّرني؟'];
+const CHIPS = ['بعنا بكام في 3 شهور؟', 'نعلن فين عن العطور؟', 'أفكار إعلانات للعبايات', 'خطة النهارده', 'أوسّع أنهي حملة؟', 'علّمني'];
 const COLOR = Object.fromEntries(TEAM.map(([id, , c]) => [id, c])), BARS = 41;
 
 export function startChat({ $, esc, S, mini, setDays }) {
@@ -48,7 +48,7 @@ export function startChat({ $, esc, S, mini, setDays }) {
   const ask4 = text => { const d = periodOf(text); if (d && d !== S.days) setDays(d); try { return respond(text, S, ctx); } catch (e) { console.error(e); return [{ to: 'asya', text: 'حصلت مشكلة في قراية الأرقام. جرّب تاني.', facts: [] }]; } };
   function open(first) {
     if (live) return live.say(first); note('');
-    live = voiceCall({ onPart, onMode: mode, onNote: note, onHeard: t => { bubble(t, 'me'); live.say(ask4(t)); }, onMute: buttons }); loop(); live.say(first);
+    live = voiceCall({ onPart, onMode: mode, onNote: note, onPartial: t => { $('heard').textContent = t; $('heard').hidden = !t; }, onHeard: t => { bubble(t, 'me'); live.say(ask4(t)); }, onMute: buttons }); loop(); live.say(first);
   }
   function stop() { const c = live; live = null; c?.end(); note(''); mode('idle', 'دوس على آسية وكلّمها'); }
   const hello = () => open([{ to: 'asya', text: GREET, facts: [] }]);
@@ -56,7 +56,7 @@ export function startChat({ $, esc, S, mini, setDays }) {
 
   $('chips').innerHTML = CHIPS.map(c => `<button type="button" data-ask="${c}">${c}</button>`).join('');
   $('form').onsubmit = e => { e.preventDefault(); const t = $('text').value; $('text').value = ''; ask(t); };
-  $('core').onclick = () => !live ? hello() : body.dataset.state === 'speaking' ? live.cut() : live.muted && live.mute(false);
+  $('core').onclick = () => !live ? hello() : body.dataset.state === 'speaking' ? live.cut() : live.retry();
   $('call').onclick = () => live ? live.mute(!live.muted) : hello();
   $('end').onclick = stop; $('cut').onclick = () => body.dataset.state === 'speaking' ? live?.cut() : live?.again();
   $('talk').onclick = () => $('chat').scrollIntoView({ block: 'start', behavior: 'smooth' }); $('src').onclick = () => $('data').scrollIntoView({ block: 'start', behavior: 'smooth' });
